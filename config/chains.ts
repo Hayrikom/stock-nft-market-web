@@ -1,0 +1,103 @@
+import { base, baseSepolia } from "viem/chains";
+import type { Address, Chain } from "viem";
+
+export type AppEnv = "testnet" | "mainnet";
+
+export type StockTokenConfig = {
+  symbol: string;
+  name: string;
+  address: Address;
+  decimals: number;
+};
+
+export type NetworkConfig = {
+  env: AppEnv;
+  chain: Chain;
+  rpcUrl: string;
+  marketplace: Address | null;
+  stockTokens: StockTokenConfig[];
+  demoNft: Address | null; // sadece testnet: MockNFT
+};
+
+// ---------- Testnet: Base Sepolia (84532) ----------
+const testnet: NetworkConfig = {
+  env: "testnet",
+  chain: baseSepolia,
+  rpcUrl:
+    process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL ??
+    baseSepolia.rpcUrls.default.http[0],
+  marketplace: "0xC7898B825D01B3C51AB0Ae97386c475E6CD875De",
+  stockTokens: [
+    {
+      symbol: "MockNVDA",
+      name: "Mock NVIDIA",
+      address: "0xf78b8c9A9Ba7cCa045A92bDcE22dBf5B78798dbd",
+      decimals: 18,
+    },
+  ],
+  demoNft: "0x833E0e1eA6861EE38f44D985cb18683c4E3fe94E",
+};
+
+// ---------- Mainnet: Base (8453) ----------
+// Marketplace ve gercek hisse tokenlari henuz yok.
+// Adresler SADECE resmi kaynaklardan dogrulandiktan sonra eklenecek.
+const mainnet: NetworkConfig = {
+  env: "mainnet",
+  chain: base,
+  rpcUrl: process.env.NEXT_PUBLIC_BASE_RPC_URL ?? base.rpcUrls.default.http[0],
+  marketplace: null,
+  stockTokens: [],
+  demoNft: null,
+};
+
+const EXPECTED_CHAIN_ID: Record<AppEnv, number> = {
+  testnet: 84532,
+  mainnet: 8453,
+};
+
+function resolveEnv(): AppEnv {
+  const value = process.env.NEXT_PUBLIC_APP_ENV;
+  if (value === undefined || value === "testnet") return "testnet";
+  if (value === "mainnet") return "mainnet";
+  throw new Error(`Gecersiz NEXT_PUBLIC_APP_ENV degeri: ${value}`);
+}
+
+export const APP_ENV: AppEnv = resolveEnv();
+export const networkConfig: NetworkConfig =
+  APP_ENV === "mainnet" ? mainnet : testnet;
+export const EXPECTED_CHAIN: Chain = networkConfig.chain;
+
+// ---------- Guvenlik kontrolleri (uygulama acilirken calisir) ----------
+
+// 1) Secilen ortamin chain ID'si beklenenle ayni mi?
+if (networkConfig.chain.id !== EXPECTED_CHAIN_ID[APP_ENV]) {
+  throw new Error(
+    `Ag ayari hatali: ${APP_ENV} icin chain ${EXPECTED_CHAIN_ID[APP_ENV]} bekleniyor, ${networkConfig.chain.id} bulundu.`
+  );
+}
+
+// 2) Mainnet ayarinda hicbir test adresi bulunmamali.
+function collectAddresses(cfg: NetworkConfig): string[] {
+  return [cfg.marketplace, cfg.demoNft, ...cfg.stockTokens.map((t) => t.address)]
+    .filter((a): a is Address => a !== null)
+    .map((a) => a.toLowerCase());
+}
+
+const testAddresses = new Set(collectAddresses(testnet));
+for (const address of collectAddresses(mainnet)) {
+  if (testAddresses.has(address)) {
+    throw new Error(`Mainnet ayarinda test adresi bulundu: ${address}`);
+  }
+}
+
+// ---------- Yardimcilar ----------
+
+export function isExpectedChain(chainId: number | undefined): boolean {
+  return chainId === networkConfig.chain.id;
+}
+
+export function findStockToken(address: string): StockTokenConfig | undefined {
+  return networkConfig.stockTokens.find(
+    (t) => t.address.toLowerCase() === address.toLowerCase()
+  );
+}
