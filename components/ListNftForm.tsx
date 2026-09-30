@@ -21,11 +21,11 @@ const buttonClass =
 const inputClass =
   "w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700";
 
-function isBusy(status: TxStatus) {
+export function isBusy(status: TxStatus) {
   return status === "waiting-wallet" || status === "submitted";
 }
 
-function StatusLine({
+export function StatusLine({
   status,
   message,
   explorerUrl,
