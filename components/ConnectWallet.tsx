@@ -1,18 +1,11 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import {
-  useChains,
-  useConnection,
-  useDisconnect,
-  useSwitchChain,
-} from "wagmi";
+import { useChains, useConnection, useSwitchChain } from "wagmi";
 import { EXPECTED_CHAIN, isExpectedChain } from "../config/chains";
+import { shortenAddress } from "../lib/format";
+import { AccountModal } from "./AccountModal";
 import { WalletModal } from "./WalletModal";
-
-function shorten(address: string) {
-  return `${address.slice(0, 6)}...${address.slice(-4)}`;
-}
 
 const buttonClass =
   "rounded-lg border border-zinc-300 px-4 py-3 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900";
@@ -28,10 +21,10 @@ export function ConnectWallet() {
     () => false
   );
 
-  const [modalOpen, setModalOpen] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const connection = useConnection();
-  const disconnect = useDisconnect();
   const switchChain = useSwitchChain();
 
   // Wagmi'nin ayarinda sadece aktif Base agi tanimli (config/wagmi.ts).
@@ -46,14 +39,18 @@ export function ConnectWallet() {
 
     return (
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <span className="rounded-lg bg-zinc-100 px-3 py-3 font-mono text-sm dark:bg-zinc-900">
-            {shorten(connection.address)}
-          </span>
-          <button className={buttonClass} onClick={() => disconnect.mutate()}>
-            Disconnect
-          </button>
-        </div>
+        <button
+          className="rounded-lg bg-zinc-100 px-4 py-3 font-mono text-sm hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+          onClick={() => setAccountOpen(true)}
+        >
+          {shortenAddress(connection.address)}
+        </button>
+
+        <AccountModal
+          open={accountOpen}
+          address={connection.address}
+          onClose={() => setAccountOpen(false)}
+        />
 
         {wrongNetwork && (
           <div className="rounded-lg border border-amber-500 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
@@ -81,10 +78,10 @@ export function ConnectWallet() {
   // ---------- Not connected ----------
   return (
     <>
-      <button className={primaryButtonClass} onClick={() => setModalOpen(true)}>
+      <button className={primaryButtonClass} onClick={() => setConnectOpen(true)}>
         Connect Wallet
       </button>
-      <WalletModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <WalletModal open={connectOpen} onClose={() => setConnectOpen(false)} />
     </>
   );
 }

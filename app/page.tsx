@@ -1,4 +1,5 @@
 import { ConnectWallet } from "../components/ConnectWallet";
+import { WalletPanel } from "../components/WalletPanel";
 import { APP_ENV, networkConfig } from "../config/chains";
 
 export default function Home() {
@@ -25,6 +26,8 @@ export default function Home() {
           Marketplace: {networkConfig.marketplace ?? "not deployed yet"}
         </p>
       </section>
+
+      <WalletPanel />
     </main>
   );
 }
