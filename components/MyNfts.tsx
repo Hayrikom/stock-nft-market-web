@@ -5,6 +5,7 @@ import type { Address } from "viem";
 import { useConnection, useReadContract, useReadContracts } from "wagmi";
 import { nftAbi } from "../config/abis";
 import { networkConfig } from "../config/chains";
+import { ListNftForm } from "./ListNftForm";
 
 // Testnet icin basit tarama: MockNFT'nin 1..nextTokenId-1 numaralarina bakariz.
 // Gercek koleksiyonlarda bu yontem calismaz; orada indexer (olay tarayici) gerekir.
@@ -87,7 +88,7 @@ function OwnedNfts({ owner, nft }: { owner: Address; nft: Address }) {
         </p>
       )}
 
-      <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {ownedIds.map((id) => (
           <li
             key={id.toString()}
@@ -104,6 +105,7 @@ function OwnedNfts({ owner, nft }: { owner: Address; nft: Address }) {
               <p className="font-medium">
                 {name.data ?? "NFT"} #{id.toString()}
               </p>
+              <ListNftForm nft={nft} tokenId={id} owner={owner} />
             </div>
           </li>
         ))}
