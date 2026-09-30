@@ -1,4 +1,5 @@
 import { ConnectWallet } from "../components/ConnectWallet";
+import { MyNfts } from "../components/MyNfts";
 import { WalletPanel } from "../components/WalletPanel";
 import { APP_ENV, networkConfig } from "../config/chains";
 
@@ -28,6 +29,7 @@ export default function Home() {
       </section>
 
       <WalletPanel />
+      <MyNfts />
     </main>
   );
 }
