@@ -27,11 +27,29 @@ const testnet: NetworkConfig = {
     process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL ??
     baseSepolia.rpcUrls.default.http[0],
   marketplace: "0xC7898B825D01B3C51AB0Ae97386c475E6CD875De",
-  stockTokens: [
+    stockTokens: [
     {
       symbol: "MockNVDA",
       name: "Mock NVIDIA",
       address: "0xf78b8c9A9Ba7cCa045A92bDcE22dBf5B78798dbd",
+      decimals: 18,
+    },
+    {
+      symbol: "MockAAPL",
+      name: "Mock Apple",
+      address: "0x31c9d8902671792362b1430FdaE0f39ebBD409f7",
+      decimals: 18,
+    },
+    {
+      symbol: "MockGOOGL",
+      name: "Mock Google",
+      address: "0xE720c1a586f8983c3B44D33a9E9c8Bf9158de566",
+      decimals: 18,
+    },
+    {
+      symbol: "MockTSLA",
+      name: "Mock Tesla",
+      address: "0xFC1C31ae3BD7F436DFDC109904796B68015daFe7",
       decimals: 18,
     },
   ],

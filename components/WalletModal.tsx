@@ -73,8 +73,12 @@ function WalletModalContent({ onClose }: { onClose: () => void }) {
     (c) => c.type === "injected" && c.id !== "injected"
   );
   const walletConnectConnector = connectors.find((c) => c.id === "walletConnect");
+    // Tarayicida hicbir cuzdan saglayicisi yoksa genel "Browser Wallet" satiri anlamsiz.
+  const hasInjectedProvider = "ethereum" in window;
   const mainConnectors = connectors.filter(
-    (c) => c.id !== "walletConnect" && !(c.id === "injected" && hasDiscovered)
+    (c) =>
+      c.id !== "walletConnect" &&
+      !(c.id === "injected" && (hasDiscovered || !hasInjectedProvider))
   );
 
   function handleConnect(connector: Connector) {
