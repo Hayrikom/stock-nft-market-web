@@ -52,6 +52,12 @@ const testnet: NetworkConfig = {
       address: "0xFC1C31ae3BD7F436DFDC109904796B68015daFe7",
       decimals: 18,
     },
+        {
+      symbol: "TestNVDAc",
+      name: "Test NVIDIA B20",
+      address: "0xB2000000000000000000009474eeB6397e9F6D0C",
+      decimals: 8,
+    },
   ],
   demoNft: "0x833E0e1eA6861EE38f44D985cb18683c4E3fe94E",
 };

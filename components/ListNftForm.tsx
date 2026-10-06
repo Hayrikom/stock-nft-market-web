@@ -106,7 +106,12 @@ export function ListNftForm({ nft, tokenId, owner }: ListNftFormProps) {
   // Fiyat: sadece sayi, token'in ondalik basamagina gore, 0'dan buyuk
   const token = tokens[tokenIndex];
   let parsedPrice: bigint | null = null;
-  if (token && /^\d+(\.\d+)?$/.test(price)) {
+    const fractionDigits = (price.split(".")[1] ?? "").length;
+  if (
+    token &&
+    /^\d+(\.\d+)?$/.test(price) &&
+    fractionDigits <= token.decimals
+  ) {
     try {
       const value = parseUnits(price, token.decimals);
       if (value > BigInt(0)) parsedPrice = value;
