@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { erc20Abi, zeroAddress } from "viem";
 import type { Address } from "viem";
 import {
   useChains,
+  useConfig,
   useConnection,
   useReadContract,
   useReadContracts,
 } from "wagmi";
+import { simulateContract } from "wagmi/actions";
 import { marketplaceAbi, nftAbi } from "../config/abis";
 import {
   EXPECTED_CHAIN,
@@ -16,6 +18,7 @@ import {
   isExpectedChain,
   networkConfig,
 } from "../config/chains";
+import { contractErrorsAbi, explainContractError } from "../lib/contractErrors";
 import { formatAmount, shortenAddress } from "../lib/format";
 import { useTxFlow } from "../lib/useTxFlow";
 import { StatusLine, isBusy } from "./ListNftForm";
@@ -23,6 +26,9 @@ import { StatusLine, isBusy } from "./ListNftForm";
 // Testnet icin basit tarama: 1..nextListingId-1 arasindaki ilanlara bakariz.
 // Buyuk olcekte bu yontem calismaz; orada indexer (olay tarayici) gerekir.
 const MAX_SCAN = 200;
+
+// Simulasyonda geri donen hata verisini cozebilmek icin hata tanimlarini ABI'ye ekleriz.
+const buyAbi = [...marketplaceAbi, ...contractErrorsAbi] as const;
 
 const GRADIENTS = [
   "from-rose-400 to-orange-300",
@@ -54,6 +60,7 @@ function ListingCard({
   marketplace: Address;
   onChanged: () => void;
 }) {
+  const config = useConfig();
   const connection = useConnection();
   const [targetChain] = useChains();
 
@@ -62,6 +69,9 @@ function ListingCard({
     buyer !== undefined &&
     buyer.toLowerCase() === listing.seller.toLowerCase();
   const token = findStockToken(listing.paymentToken);
+
+  const [simulating, setSimulating] = useState(false);
+  const [preflightError, setPreflightError] = useState<string | null>(null);
 
   // ---------- Ilan hala gecerli mi? (NFT saticida ve izin duruyor mu) ----------
   const name = useReadContract({
@@ -172,8 +182,31 @@ function ListingCard({
     });
   }
 
-  function handleBuy() {
-    if (buyBlocker || !hasAllowance || !enoughBalance) return;
+  async function handleBuy() {
+    if (buyBlocker || !hasAllowance || !enoughBalance || !buyer) return;
+
+    // Cuzdana gondermeden once islemi simule et: basarisiz olacaksa nedenini goster.
+    setPreflightError(null);
+    setSimulating(true);
+    try {
+      await simulateContract(config, {
+        address: marketplace,
+        abi: buyAbi,
+        functionName: "buy",
+        args: [listing.id],
+        account: buyer,
+        chainId: targetChain.id,
+      });
+    } catch (error) {
+      setPreflightError(
+        explainContractError(error) ??
+          "This purchase would fail right now. Please refresh and try again."
+      );
+      return;
+    } finally {
+      setSimulating(false);
+    }
+
     buyTx.write.mutate({
       address: marketplace,
       abi: marketplaceAbi,
@@ -290,13 +323,19 @@ function ListingCard({
                   buyBlocker !== null ||
                   !hasAllowance ||
                   !enoughBalance ||
+                  simulating ||
                   isBusy(buyTx.status) ||
                   bought
                 }
                 onClick={handleBuy}
               >
-                {bought ? "Purchased" : "Buy now"}
+                {simulating ? "Checking..." : bought ? "Purchased" : "Buy now"}
               </button>
+              {preflightError && (
+                <p role="alert" className="mt-1 text-xs text-red-600">
+                  {preflightError}
+                </p>
+              )}
               <StatusLine
                 status={buyTx.status}
                 message={buyTx.message}
