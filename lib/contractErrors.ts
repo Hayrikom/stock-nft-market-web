@@ -4,6 +4,12 @@ import { BaseError, ContractFunctionRevertedError, parseAbi } from "viem";
 export const contractErrorsAbi = parseAbi([
   // B20 tokenlari
   "error ContractPaused(uint8 feature)",
+  "error PolicyForbids(bytes32 policyScope, uint64 policyId)",
+  "error InsufficientBalance(address sender, uint256 balance, uint256 needed)",
+  "error InsufficientAllowance(address spender, uint256 allowance, uint256 needed)",
+  "error InvalidSender(address sender)",
+  "error InvalidReceiver(address receiver)",
+  "error InvalidAmount()",
   // Marketplace
   "error UnsupportedPaymentToken()",
   "error ListingNotActive()",
@@ -25,8 +31,14 @@ const MESSAGES: Record<string, string> = {
   SellerNoLongerOwner: "The seller no longer owns this NFT.",
   CannotBuyOwnListing: "You cannot buy your own listing.",
   ERC20InsufficientBalance: "Your token balance is too low for this purchase.",
+  InsufficientBalance: "Your token balance is too low for this purchase.",
   ERC20InsufficientAllowance:
     "The token spending allowance is too low. Approve the token first.",
+  InsufficientAllowance:
+    "The token spending allowance is too low. Approve the token first.",
+  InvalidSender: "This account is not allowed to send this token.",
+  InvalidReceiver: "The seller's account cannot receive this token.",
+  InvalidAmount: "The payment amount is not valid.",
   SafeERC20FailedOperation:
     "The payment token rejected the transfer. It may be paused or restrict this account.",
 };
@@ -47,6 +59,13 @@ export function explainContractError(error: unknown): string | null {
     return `The token issuer has paused ${
       PAUSABLE_FEATURES[feature] ?? "this action"
     }. Purchases are not possible right now.`;
+  }
+
+  if (name === "PolicyForbids") {
+    const policyId = reverted.data?.args?.[1];
+    return `The token's transfer rules, set by its issuer${
+      policyId !== undefined ? ` (policy #${policyId})` : ""
+    }, do not allow this purchase. Your account, the seller, or the marketplace may be restricted for this token.`;
   }
 
   return MESSAGES[name] ?? null;
