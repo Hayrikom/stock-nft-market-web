@@ -1,4 +1,10 @@
-import { BaseError, ContractFunctionRevertedError, parseAbi } from "viem";
+import {
+  BaseError,
+  ContractFunctionRevertedError,
+  keccak256,
+  parseAbi,
+  stringToHex,
+} from "viem";
 
 // Hata tanimlari: viem, geri donen hata verisini (selector + argumanlar) bunlarla cozer.
 export const contractErrorsAbi = parseAbi([
@@ -24,6 +30,11 @@ export const contractErrorsAbi = parseAbi([
 // B20'deki duraklatilabilir ozelliklerin sirasi: TRANSFER=0, MINT=1, BURN=2
 const PAUSABLE_FEATURES = ["transfers", "minting", "burning"];
 
+// Politika kapsamlari: token'daki sabitler, isimlerinin keccak256 ozetine esittir.
+const SCOPE_SENDER = keccak256(stringToHex("TRANSFER_SENDER_POLICY"));
+const SCOPE_RECEIVER = keccak256(stringToHex("TRANSFER_RECEIVER_POLICY"));
+const SCOPE_EXECUTOR = keccak256(stringToHex("TRANSFER_EXECUTOR_POLICY"));
+
 const MESSAGES: Record<string, string> = {
   UnsupportedPaymentToken:
     "This payment token is no longer supported by the marketplace.",
@@ -43,8 +54,22 @@ const MESSAGES: Record<string, string> = {
     "The payment token rejected the transfer. It may be paused or restrict this account.",
 };
 
+function explainPolicyForbids(scope: string): string {
+  const s = scope.toLowerCase();
+  if (s === SCOPE_SENDER) {
+    return "Your account is restricted by this token's issuer and cannot send it, so the purchase is blocked.";
+  }
+  if (s === SCOPE_RECEIVER) {
+    return "The seller's account is restricted by this token's issuer and cannot receive it, so the purchase is blocked.";
+  }
+  if (s === SCOPE_EXECUTOR) {
+    return "This marketplace is not yet authorized by the token's issuer to move this token, so purchases are blocked.";
+  }
+  return "The token's transfer rules, set by its issuer, do not allow this purchase.";
+}
+
 // Simulasyon hatasini kullaniciya gosterilecek okunur bir mesaja cevirir.
-// Taninmayan hatalarda null doner (cagiran taraf genel bir mesaj gosterir).
+// Hata verisi hic cozulemezse null doner (cagiran taraf genel bir mesaj gosterir).
 export function explainContractError(error: unknown): string | null {
   if (!(error instanceof BaseError)) return null;
 
@@ -62,11 +87,9 @@ export function explainContractError(error: unknown): string | null {
   }
 
   if (name === "PolicyForbids") {
-    const policyId = reverted.data?.args?.[1];
-    return `The token's transfer rules, set by its issuer${
-      policyId !== undefined ? ` (policy #${policyId})` : ""
-    }, do not allow this purchase. Your account, the seller, or the marketplace may be restricted for this token.`;
+    return explainPolicyForbids(String(reverted.data?.args?.[0] ?? ""));
   }
 
-  return MESSAGES[name] ?? null;
+  // Taninmayan ama adi cozulen hatalarda teknik ipucu goster
+  return MESSAGES[name] ?? `The purchase was rejected by the contract (${name}).`;
 }
