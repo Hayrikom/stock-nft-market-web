@@ -8,6 +8,8 @@ export type StockTokenConfig = {
   name: string;
   address: Address;
   decimals: number;
+  // Sadece test tokenlari icin: dolar karsiligini hesaplarken fiyatina bakilacak gercek token
+  priceReference?: { address: Address; symbol: string };
 };
 
 export type NetworkConfig = {
@@ -52,11 +54,15 @@ const testnet: NetworkConfig = {
       address: "0xFC1C31ae3BD7F436DFDC109904796B68015daFe7",
       decimals: 18,
     },
-        {
+            {
       symbol: "TestNVDAc",
       name: "Test NVIDIA B20",
       address: "0xB2000000000000000000009474eeB6397e9F6D0C",
       decimals: 8,
+      priceReference: {
+        address: "0xb20000000000000000000078ee7ce2fE4908108C",
+        symbol: "NVDAc",
+      },
     },
   ],
   demoNft: "0x833E0e1eA6861EE38f44D985cb18683c4E3fe94E",

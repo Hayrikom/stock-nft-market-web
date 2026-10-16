@@ -22,7 +22,7 @@ import { contractErrorsAbi, explainContractError } from "../lib/contractErrors";
 import { formatAmount, shortenAddress } from "../lib/format";
 import { useTxFlow } from "../lib/useTxFlow";
 import { StatusLine, isBusy } from "./ListNftForm";
-
+import { FiatHint } from "./FiatHint";
 // Testnet icin basit tarama: 1..nextListingId-1 arasindaki ilanlara bakariz.
 // Buyuk olcekte bu yontem calismaz; orada indexer (olay tarayici) gerekir.
 const MAX_SCAN = 200;
@@ -250,11 +250,12 @@ function ListingCard({
           </p>
         </div>
 
-        <p className="text-base font-semibold">
+                <p className="text-base font-semibold">
           {token
             ? `${formatAmount(listing.price, token.decimals)} ${token.symbol}`
             : "Unsupported token"}
         </p>
+        {token && <FiatHint token={token} amount={listing.price} />}
 
         {!checking && !available && (
           <p className="text-xs text-amber-600">

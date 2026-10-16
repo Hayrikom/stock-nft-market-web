@@ -8,7 +8,7 @@ import { marketplaceAbi, nftAbi } from "../config/abis";
 import { EXPECTED_CHAIN, isExpectedChain, networkConfig } from "../config/chains";
 import { useTxFlow } from "../lib/useTxFlow";
 import type { TxStatus } from "../lib/useTxFlow";
-
+import { FiatHint } from "./FiatHint";
 type ListNftFormProps = {
   nft: Address;
   tokenId: bigint;
@@ -192,7 +192,9 @@ export function ListNftForm({ nft, tokenId, owner }: ListNftFormProps) {
           onChange={(event) => setPrice(event.target.value.trim())}
         />
       </label>
-
+      {token && parsedPrice !== null && (
+        <FiatHint token={token} amount={parsedPrice} />
+      )}
       {price !== "" && parsedPrice === null && (
         <p className="text-xs text-amber-600">
           Enter a valid price greater than 0.
