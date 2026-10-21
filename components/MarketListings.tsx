@@ -392,6 +392,12 @@ function ListingsContent({ marketplace }: { marketplace: Address }) {
     refetchReads();
   }
 
+    const paused = useReadContract({
+    address: marketplace,
+    abi: marketplaceAbi,
+    functionName: "paused",
+  });
+
   const loading = next.isLoading || reads.isLoading;
 
   return (
@@ -410,6 +416,13 @@ function ListingsContent({ marketplace }: { marketplace: Address }) {
           Refresh
         </button>
       </div>
+
+            {paused.data === true && (
+        <p className="mt-3 rounded-lg border border-amber-500 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          The marketplace is temporarily paused. Buying and listing are
+          unavailable, but you can still cancel your listings.
+        </p>
+      )}
 
       {loading && <p className="mt-3 text-sm text-zinc-500">Loading...</p>}
 

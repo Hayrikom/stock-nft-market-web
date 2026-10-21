@@ -28,7 +28,7 @@ const testnet: NetworkConfig = {
   rpcUrl:
     process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL ??
     baseSepolia.rpcUrls.default.http[0],
-  marketplace: "0xC7898B825D01B3C51AB0Ae97386c475E6CD875De",
+  marketplace: "0x741FA5dbE9239b9e7C39e0B44246C9E67b671aF8",
     stockTokens: [
     {
       symbol: "MockNVDA",

@@ -21,6 +21,7 @@ export const contractErrorsAbi = parseAbi([
   "error ListingNotActive()",
   "error SellerNoLongerOwner()",
   "error CannotBuyOwnListing()",
+    "error EnforcedPause()",
   // OpenZeppelin ERC-20 (mock tokenlar) ve SafeERC20
   "error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)",
   "error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)",
@@ -41,6 +42,8 @@ const MESSAGES: Record<string, string> = {
   ListingNotActive: "This listing is no longer active.",
   SellerNoLongerOwner: "The seller no longer owns this NFT.",
   CannotBuyOwnListing: "You cannot buy your own listing.",
+    EnforcedPause:
+    "The marketplace is temporarily paused by its operator. Please try again later.",
   ERC20InsufficientBalance: "Your token balance is too low for this purchase.",
   InsufficientBalance: "Your token balance is too low for this purchase.",
   ERC20InsufficientAllowance:
