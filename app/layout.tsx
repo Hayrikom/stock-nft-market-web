@@ -1,15 +1,25 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Caveat, Geist, Space_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { Logo } from "../components/shell/Logo";
+import { NavLinks } from "../components/shell/NavLinks";
+import { SiteNotes } from "../components/shell/SiteNotes";
+import { TopBar } from "../components/shell/TopBar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const spaceMono = Space_Mono({
+  variable: "--font-space-mono",
+  subsets: ["latin"],
+  weight: ["400", "700"],
+});
+
+const caveat = Caveat({
+  variable: "--font-caveat",
   subsets: ["latin"],
 });
 
@@ -23,8 +33,29 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <Providers>{children}</Providers>
+      <body
+        className={`${geistSans.variable} ${spaceMono.variable} ${caveat.variable} antialiased`}
+      >
+        <Providers>
+          <div className="flex min-h-screen">
+            <aside className="sticky top-0 hidden h-screen w-24 shrink-0 flex-col items-center gap-6 bg-[#0c0d0f] py-4 text-white md:flex">
+              <Logo />
+              <NavLinks variant="sidebar" />
+            </aside>
+
+            <div className="flex min-w-0 flex-1 flex-col">
+              <TopBar />
+              <main className="board flex-1 p-4 pb-24 sm:p-8 md:pb-8">
+                {children}
+                <SiteNotes />
+              </main>
+            </div>
+          </div>
+
+          <nav className="fixed inset-x-0 bottom-0 z-40 bg-[#0c0d0f] text-white md:hidden">
+            <NavLinks variant="bottom" />
+          </nav>
+        </Providers>
       </body>
     </html>
   );
