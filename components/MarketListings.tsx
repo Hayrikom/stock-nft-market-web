@@ -23,6 +23,7 @@ import { formatAmount, shortenAddress } from "../lib/format";
 import { useTxFlow } from "../lib/useTxFlow";
 import { StatusLine, isBusy } from "./ListNftForm";
 import { FiatHint } from "./FiatHint";
+import { Paper } from "./shell/Paper";
 // Testnet icin basit tarama: 1..nextListingId-1 arasindaki ilanlara bakariz.
 // Buyuk olcekte bu yontem calismaz; orada indexer (olay tarayici) gerekir.
 const MAX_SCAN = 200;
@@ -39,6 +40,10 @@ const GRADIENTS = [
   "from-cyan-400 to-blue-400",
 ];
 
+// Polaroid kartlarin hafif egimleri ve raptiye renkleri (ilan numarasina gore degisir).
+const TILTS = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2"];
+const PINS = ["pin-red", "pin-yellow", "pin-green", "pin-blue"];
+
 type Listing = {
   id: bigint;
   seller: Address;
@@ -49,7 +54,7 @@ type Listing = {
 };
 
 const buttonClass =
-  "rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-700 disabled:opacity-40 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200";
+  "rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-700 disabled:opacity-40";
 
 function ListingCard({
   listing,
@@ -230,8 +235,13 @@ function ListingCard({
   const bought = buyTx.status === "confirmed";
   const cancelled = cancelTx.status === "confirmed";
 
+  const look = Number(listing.id % BigInt(TILTS.length));
+
   return (
-    <li className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
+    <li
+      className={`pin ${PINS[look]} relative bg-[#fdfcf8] p-3 pb-4 shadow-[0_10px_22px_rgba(15,35,65,0.35)] transition-transform hover:rotate-0 ${TILTS[look]}`}
+    >
+      {/* Polaroid fotografi: gercek gorsel (metadata) gelene kadar renkli yer tutucu */}
       <div
         className={`flex aspect-square items-center justify-center bg-gradient-to-br text-3xl font-semibold text-white ${
           GRADIENTS[Number(listing.tokenId) % GRADIENTS.length]
@@ -240,9 +250,9 @@ function ListingCard({
         #{listing.tokenId.toString()}
       </div>
 
-      <div className="flex flex-col gap-2 p-3 text-sm">
+      <div className="flex flex-col gap-2 px-1 pt-3 text-sm">
         <div>
-          <p className="font-medium">
+          <p className="font-hand text-2xl leading-tight">
             {name.data ?? "NFT"} #{listing.tokenId.toString()}
           </p>
           <p className="text-xs text-zinc-500">
@@ -250,7 +260,7 @@ function ListingCard({
           </p>
         </div>
 
-                <p className="text-base font-semibold">
+        <p className="font-mono text-base font-bold">
           {token
             ? `${formatAmount(listing.price, token.decimals)} ${token.symbol}`
             : "Unsupported token"}
@@ -392,7 +402,7 @@ function ListingsContent({ marketplace }: { marketplace: Address }) {
     refetchReads();
   }
 
-    const paused = useReadContract({
+  const paused = useReadContract({
     address: marketplace,
     abi: marketplaceAbi,
     functionName: "paused",
@@ -401,36 +411,41 @@ function ListingsContent({ marketplace }: { marketplace: Address }) {
   const loading = next.isLoading || reads.isLoading;
 
   return (
-    <>
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-6">
+      <Paper
+        pin="green"
+        className="flex max-w-md -rotate-1 items-center justify-between gap-3"
+      >
         <div>
-          <h2 className="text-base font-semibold">Marketplace</h2>
-          <p className="text-xs text-zinc-500">
+          <h2 className="font-mono text-lg font-bold">Marketplace</h2>
+          <p className="text-xs text-zinc-600">
             Active listings on {networkConfig.chain.name}
           </p>
         </div>
         <button
-          className="rounded-lg border border-zinc-300 px-3 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          className="rounded-lg border border-zinc-400 px-3 py-2 text-xs font-medium hover:bg-black/5"
           onClick={refresh}
         >
           Refresh
         </button>
-      </div>
+      </Paper>
 
-            {paused.data === true && (
-        <p className="mt-3 rounded-lg border border-amber-500 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+      {paused.data === true && (
+        <p className="rounded border border-amber-500 bg-amber-50 p-3 text-sm text-amber-900">
           The marketplace is temporarily paused. Buying and listing are
           unavailable, but you can still cancel your listings.
         </p>
       )}
 
-      {loading && <p className="mt-3 text-sm text-zinc-500">Loading...</p>}
+      {loading && <p className="text-sm text-white/90">Loading...</p>}
 
       {!loading && listings.length === 0 && (
-        <p className="mt-3 text-sm text-zinc-500">No active listings yet.</p>
+        <Paper className="max-w-md rotate-1">
+          <p className="text-sm text-zinc-700">No active listings yet.</p>
+        </Paper>
       )}
 
-      <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {listings.map((listing) => (
           <ListingCard
             key={listing.id.toString()}
@@ -440,7 +455,7 @@ function ListingsContent({ marketplace }: { marketplace: Address }) {
           />
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 
@@ -457,16 +472,16 @@ export function MarketListings() {
   const marketplace = networkConfig.marketplace;
 
   return (
-    <section className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+    <section>
       {marketplace ? (
         <ListingsContent marketplace={marketplace} />
       ) : (
-        <>
-          <h2 className="text-base font-semibold">Marketplace</h2>
-          <p className="mt-2 text-sm text-zinc-500">
+        <Paper className="max-w-md">
+          <h2 className="font-mono text-lg font-bold">Marketplace</h2>
+          <p className="mt-2 text-sm text-zinc-700">
             The marketplace is not deployed on this network yet.
           </p>
-        </>
+        </Paper>
       )}
     </section>
   );

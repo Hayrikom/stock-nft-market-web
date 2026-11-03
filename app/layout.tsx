@@ -45,7 +45,7 @@ export default function RootLayout({
 
             <div className="flex min-w-0 flex-1 flex-col">
               <TopBar />
-              <main className="board flex-1 p-4 pb-24 sm:p-8 md:pb-8">
+              <main className="board flex-1 overflow-x-clip p-4 pb-24 sm:p-8 md:pb-8">
                 {children}
                 <SiteNotes />
               </main>
