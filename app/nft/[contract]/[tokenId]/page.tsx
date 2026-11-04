@@ -133,7 +133,7 @@ function NftDetail({
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-zinc-600">Collection</dt>
               <dd className="break-words text-right font-medium">
-                {name.data ?? "NFT"}
+                <Link href={`/collection/${contract}`} className="underline">{name.data ?? "NFT"}</Link>
               </dd>
 
               <dt className="text-zinc-600">Token ID</dt>
