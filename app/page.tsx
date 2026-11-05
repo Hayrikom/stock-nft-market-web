@@ -1,9 +1,11 @@
 import { MarketListings, MarketplaceNote } from "../components/MarketListings";
 import { StockTokensPanel } from "../components/home/StockTokensPanel";
+import { TopCollections } from "../components/home/TopCollections";
 import { Paper } from "../components/shell/Paper";
 
 // Masaustunde: sol sutunda hero + Marketplace notu, sag sutunda Stock Tokens;
-// polaroid ilanlar altta tam genislikte. Telefonda hepsi alt alta.
+// altta polaroid ilanlar, en altta Top Collections (ikisi de tam genislikte).
+// Telefonda hepsi alt alta: hero, Stock Tokens, Marketplace, polaroidler, Top Collections.
 export default function Home() {
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-8 pt-2 lg:grid-cols-[1fr_20rem] lg:items-start">
@@ -33,6 +35,10 @@ export default function Home() {
 
       <div className="lg:col-span-2 lg:row-start-3">
         <MarketListings />
+      </div>
+
+      <div className="lg:col-span-2 lg:row-start-4">
+        <TopCollections />
       </div>
     </div>
   );
