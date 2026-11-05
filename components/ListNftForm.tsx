@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parseUnits, zeroAddress } from "viem";
 import type { Address } from "viem";
 import { useChains, useConnection, useReadContracts } from "wagmi";
@@ -13,6 +13,8 @@ type ListNftFormProps = {
   nft: Address;
   tokenId: bigint;
   owner: Address;
+  startOpen?: boolean;
+  onListed?: () => void;
 };
 
 const buttonClass =
@@ -58,13 +60,13 @@ export function StatusLine({
   );
 }
 
-export function ListNftForm({ nft, tokenId, owner }: ListNftFormProps) {
+export function ListNftForm({ nft, tokenId, owner, startOpen = false, onListed }: ListNftFormProps) {
   const connection = useConnection();
   const [targetChain] = useChains();
   const marketplace = networkConfig.marketplace;
   const tokens = networkConfig.stockTokens;
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [tokenIndex, setTokenIndex] = useState(0);
   const [price, setPrice] = useState("");
 
@@ -95,6 +97,14 @@ export function ListNftForm({ nft, tokenId, owner }: ListNftFormProps) {
   useEffect(() => {
     if (approveTx.status === "confirmed") refetchApproval();
   }, [approveTx.status, refetchApproval]);
+
+  const onListedRef = useRef(onListed);
+  useEffect(() => {
+    onListedRef.current = onListed;
+  });
+  useEffect(() => {
+    if (listTx.status === "confirmed") onListedRef.current?.();
+  }, [listTx.status]);
 
   const [approvedAddress, approvedForAll] = approval.data ?? [];
   const isApproved =
