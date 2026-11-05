@@ -15,6 +15,8 @@ export type Listing = {
   tokenId: bigint;
   paymentToken: Address;
   price: bigint;
+  // Ilan acilirken kontratin kaydettigi platform ucreti (baz puan: 100 = %1).
+  feeBps: bigint;
 };
 
 // Aktif ilanlari okur. Ana sayfa, detay ve koleksiyon sayfalari bunu ortak kullanir.
@@ -46,10 +48,18 @@ export function useActiveListings(marketplace: Address) {
   ids.forEach((id, index) => {
     const entry = reads.data?.[index];
     if (entry?.status !== "success") return;
-    const [seller, nftContract, tokenId, paymentToken, price, active] =
+    const [seller, nftContract, tokenId, paymentToken, price, active, feeBps] =
       entry.result;
     if (active) {
-      listings.push({ id, seller, nftContract, tokenId, paymentToken, price });
+      listings.push({
+        id,
+        seller,
+        nftContract,
+        tokenId,
+        paymentToken,
+        price,
+        feeBps,
+      });
     }
   });
 

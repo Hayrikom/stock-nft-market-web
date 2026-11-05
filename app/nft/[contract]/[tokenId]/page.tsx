@@ -7,6 +7,7 @@ import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { FiatHint } from "../../../../components/FiatHint";
+import { FeeHint } from "../../../../components/FeeHint";
 import { ListingActions } from "../../../../components/ListingActions";
 import { Paper } from "../../../../components/shell/Paper";
 import { nftAbi } from "../../../../config/abis";
@@ -96,6 +97,7 @@ function NftDetail({
                       : "Unsupported token"}
                   </p>
                   {token && <FiatHint token={token} amount={listing.price} />}
+                  <FeeHint listing={listing} />
                 </div>
                 <ListingActions
                   listing={listing}
