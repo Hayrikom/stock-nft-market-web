@@ -17,12 +17,13 @@ import {
   networkConfig,
 } from "../config/chains";
 import { formatAmount } from "../lib/format";
-import { gradientFor } from "../lib/look";
+import { gradientFor, lookFor } from "../lib/look";
 import { useActiveListings } from "../lib/useActiveListings";
 import type { Listing } from "../lib/useActiveListings";
 import { useTxFlow } from "../lib/useTxFlow";
 import { FiatHint } from "./FiatHint";
 import { ListNftForm, StatusLine, isBusy } from "./ListNftForm";
+import { Paper } from "./shell/Paper";
 
 // Testnet icin basit tarama: MockNFT'nin 1..nextTokenId-1 numaralarina bakariz.
 // Gercek koleksiyonlarda bu yontem calismaz; orada indexer (olay tarayici) gerekir.
@@ -143,6 +144,7 @@ function ListedPanel({
   );
 }
 
+// Profil sayfasindaki polaroid kart.
 function NftCard({
   id,
   nft,
@@ -160,9 +162,12 @@ function NftCard({
 }) {
   // "Edit listing" iptal edildikten sonra yeniden listeleme formu acik gelsin.
   const [relist, setRelist] = useState(false);
+  const look = lookFor(id);
 
   return (
-    <li className="overflow-hidden rounded-xl border border-zinc-300 bg-white/40">
+    <li
+      className={`pin ${look.pin} relative bg-[#fdfcf8] p-3 pb-4 shadow-[0_10px_22px_rgba(15,35,65,0.35)] transition-transform hover:rotate-0 ${look.tilt}`}
+    >
       <div
         className={`flex aspect-square items-center justify-center bg-gradient-to-br text-3xl font-semibold text-white ${gradientFor(
           id
@@ -170,8 +175,9 @@ function NftCard({
       >
         #{id.toString()}
       </div>
-      <div className="p-3 text-sm">
-        <p className="font-medium">
+
+      <div className="px-1 pt-3 text-sm">
+        <p className="font-hand text-2xl leading-tight">
           {collectionName ?? "NFT"} #{id.toString()}
         </p>
 
@@ -272,10 +278,13 @@ function OwnedNfts({
   const loading = next.isLoading || owners.isLoading || listingsLoading;
 
   return (
-    <>
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-6">
+      <Paper
+        pin="yellow"
+        className="flex max-w-md rotate-1 items-center justify-between gap-3"
+      >
         <div>
-          <h2 className="text-base font-semibold">My NFTs</h2>
+          <h2 className="font-mono text-lg font-bold">My NFTs</h2>
           <p className="text-xs text-zinc-600">
             {name.data ?? "Collection"} on {networkConfig.chain.name}
           </p>
@@ -286,18 +295,20 @@ function OwnedNfts({
         >
           Refresh
         </button>
-      </div>
+      </Paper>
 
-      {loading && <p className="mt-3 text-sm text-zinc-600">Loading...</p>}
+      {loading && <p className="text-sm text-white/90">Loading...</p>}
 
       {!loading && ownedIds.length === 0 && (
-        <p className="mt-3 text-sm text-zinc-600">
-          You don&apos;t own any NFTs from this collection yet.
-        </p>
+        <Paper className="max-w-md -rotate-1">
+          <p className="text-sm text-zinc-700">
+            You don&apos;t own any NFTs from this collection yet.
+          </p>
+        </Paper>
       )}
 
       {!loading && (
-        <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2">
           {ownedIds.map((id) => (
             <NftCard
               key={id.toString()}
@@ -311,7 +322,7 @@ function OwnedNfts({
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -329,22 +340,22 @@ export function MyNfts() {
   const nft = networkConfig.demoNft;
   const marketplace = networkConfig.marketplace;
 
+  if (!nft || !marketplace) {
+    return (
+      <Paper pin="yellow" className="max-w-md rotate-1">
+        <h2 className="font-mono text-lg font-bold">My NFTs</h2>
+        <p className="mt-2 text-sm text-zinc-700">
+          No collections configured for this network yet.
+        </p>
+      </Paper>
+    );
+  }
+
   return (
-    <section className="rounded-xl border border-zinc-200 p-4">
-      {nft && marketplace ? (
-        <OwnedNfts
-          owner={connection.address}
-          nft={nft}
-          marketplace={marketplace}
-        />
-      ) : (
-        <>
-          <h2 className="text-base font-semibold">My NFTs</h2>
-          <p className="mt-2 text-sm text-zinc-600">
-            No collections configured for this network yet.
-          </p>
-        </>
-      )}
-    </section>
+    <OwnedNfts
+      owner={connection.address}
+      nft={nft}
+      marketplace={marketplace}
+    />
   );
 }

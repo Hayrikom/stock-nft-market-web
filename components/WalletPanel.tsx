@@ -6,6 +6,7 @@ import type { Address } from "viem";
 import { useConnection, useReadContracts } from "wagmi";
 import { networkConfig } from "../config/chains";
 import { formatAmount } from "../lib/format";
+import { Paper } from "./shell/Paper";
 
 function TokenBalances({ address }: { address: Address }) {
   const tokens = networkConfig.stockTokens;
@@ -22,26 +23,32 @@ function TokenBalances({ address }: { address: Address }) {
 
   if (tokens.length === 0) {
     return (
-      <p className="text-sm text-zinc-500">
+      <p className="mt-3 text-sm text-zinc-700">
         No supported stock tokens configured yet.
       </p>
     );
   }
 
   return (
-    <ul className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+    <ul className="mt-3 divide-y divide-zinc-500/30">
       {tokens.map((token, index) => {
         const entry = reads.data?.[index];
         return (
-          <li key={token.address} className="flex justify-between py-2">
-            <span>{token.symbol}</span>
-            <span className="font-mono">
+          <li
+            key={token.address}
+            className="flex items-center justify-between gap-3 py-2"
+          >
+            <div className="min-w-0">
+              <p className="font-mono text-sm font-bold">{token.symbol}</p>
+              <p className="truncate text-xs text-zinc-600">{token.name}</p>
+            </div>
+            <p className="shrink-0 font-mono text-sm font-bold">
               {entry?.status === "success"
                 ? formatAmount(entry.result, token.decimals)
                 : reads.isLoading
                   ? "Loading..."
                   : "-"}
-            </span>
+            </p>
           </li>
         );
       })}
@@ -58,15 +65,27 @@ export function WalletPanel() {
   );
   const connection = useConnection();
 
-  if (!mounted || !connection.isConnected || !connection.address) return null;
+  if (!mounted) return null;
+
+  if (!connection.isConnected || !connection.address) {
+    return (
+      <Paper pin="green" className="-rotate-1">
+        <h2 className="font-mono text-lg font-bold">Your profile</h2>
+        <p className="mt-2 text-sm text-zinc-700">
+          Connect your wallet with the button at the top to see your stock
+          tokens and your NFTs.
+        </p>
+      </Paper>
+    );
+  }
 
   return (
-    <section className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-      <h2 className="text-base font-semibold">Your stock tokens</h2>
-      <p className="mb-2 text-xs text-zinc-500">
-        Read from {networkConfig.chain.name}
+    <Paper pin="green" className="-rotate-1">
+      <h2 className="font-mono text-lg font-bold">Your stock tokens</h2>
+      <p className="font-hand text-xl leading-none text-zinc-700">
+        balances on {networkConfig.chain.name}
       </p>
       <TokenBalances address={connection.address} />
-    </section>
+    </Paper>
   );
 }
