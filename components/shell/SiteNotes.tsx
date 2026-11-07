@@ -1,34 +1,50 @@
 import { APP_ENV, networkConfig } from "../../config/chains";
-import { Paper } from "./Paper";
 
+// Uygunluk bildiriminin son kontrol tarihi. Resmi kaynaklar (Base stocks sayfasi ve
+// token prospektusleri) yeniden kontrol edildiginde bu tarihi guncelleyin.
+const ELIGIBILITY_CHECKED = "7 November 2026";
+
+// Not: Bu metin sadece Coinbase Tokenized Stocks icin yazildi. Baska bir ihracci
+// (ornegin baska bir stok token) eklenirse metin ve kaynak baglantisi gozden gecirilmeli.
+// Gorunum: kagit not degil, ince bir cizgiyle ayrilmis kucuk bir alt bilgi.
 export function SiteNotes() {
   const marketplace = networkConfig.marketplace;
   const explorer = networkConfig.chain.blockExplorers?.default.url;
 
   return (
-    <Paper tape className="mx-auto mt-10 max-w-3xl rotate-[0.4deg]">
-      <div className="flex flex-col gap-2 text-xs text-zinc-700">
+    <footer className="mx-auto mt-16 max-w-5xl border-t border-black/25 pt-4 text-[11px] leading-snug text-slate-900">
+      <div className="flex flex-col gap-1.5 md:max-w-3xl">
         {APP_ENV !== "mainnet" && (
           <p>
-            <b className="text-amber-700">Testnet.</b> Tokens and NFTs on this
-            network have no real value.
+            <b>Testnet.</b> Tokens and NFTs on this network have no real value.
           </p>
         )}
         <p>
-          Tokenized stocks are issued by third parties and are not available in
-          every country. Check that you are eligible before you trade.{" "}
+          <b>Eligibility and risk notice.</b> Coinbase Tokenized Stocks are
+          issued by Coinbase and offered under Regulation S. They are not
+          available to U.S. persons or to persons in other restricted
+          jurisdictions. Whether you may hold or trade them depends on the
+          prospectus published by the issuer and on the laws where you live.
+          This marketplace does not check or guarantee your eligibility. The
+          token contracts can block or freeze transfers, so some trades may
+          fail.
+        </p>
+        <p>
+          USD values are reference values from the token issuer, not live market
+          prices. Nothing on this site is investment advice. This site is not
+          affiliated with Coinbase, Base or the companies shown.
+        </p>
+        <p>
+          Source:{" "}
           <a
             href="https://www.base.org/stocks"
             target="_blank"
             rel="noopener noreferrer"
             className="underline hover:text-black"
           >
-            Issuer information
-          </a>
-        </p>
-        <p>
-          USD values are reference values from the token issuer, not live market
-          prices. Nothing on this site is investment advice.
+            base.org/stocks
+          </a>{" "}
+          (prospectus for each token). Last checked {ELIGIBILITY_CHECKED}.
         </p>
         {marketplace && (
           <p className="break-all">
@@ -48,6 +64,6 @@ export function SiteNotes() {
           </p>
         )}
       </div>
-    </Paper>
+    </footer>
   );
 }
