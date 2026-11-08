@@ -6,6 +6,7 @@ export const marketplaceAbi = parseAbi([
   "function feeBps() view returns (uint256)",
   "function paused() view returns (bool)",
   "function supportedPaymentToken(address token) view returns (bool)",
+  "function approvedCollection(address collection) view returns (bool)",
   "function activeListingOf(address nftContract, uint256 tokenId) view returns (uint256)",
   "function listings(uint256 listingId) view returns (address seller, address nftContract, uint256 tokenId, address paymentToken, uint256 price, bool active, uint256 feeBps)",
   "function list(address nftContract, uint256 tokenId, address paymentToken, uint256 price) returns (uint256 listingId)",

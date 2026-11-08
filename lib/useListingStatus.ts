@@ -2,10 +2,10 @@
 
 import type { Address } from "viem";
 import { useReadContract } from "wagmi";
-import { nftAbi } from "../config/abis";
+import { marketplaceAbi, nftAbi } from "../config/abis";
 import type { Listing } from "./useActiveListings";
 
-// Ilan hala gecerli mi? NFT saticida duruyor ve pazar yerine izin verilmis mi?
+// Ilan hala gecerli mi? NFT saticida duruyor, pazar yerine izin verilmis ve koleksiyon onayli mi?
 export function useListingStatus(listing: Listing, marketplace: Address) {
   const name = useReadContract({
     address: listing.nftContract,
@@ -30,9 +30,19 @@ export function useListingStatus(listing: Listing, marketplace: Address) {
     functionName: "isApprovedForAll",
     args: [listing.seller, marketplace],
   });
+  // Kontrat sadece onayli koleksiyonlarin listelenmesine ve satin alinmasina izin verir.
+  const collectionApproved = useReadContract({
+    address: marketplace,
+    abi: marketplaceAbi,
+    functionName: "approvedCollection",
+    args: [listing.nftContract],
+  });
 
   const checking =
-    nftOwner.isLoading || approvedAddress.isLoading || approvedForAll.isLoading;
+    nftOwner.isLoading ||
+    approvedAddress.isLoading ||
+    approvedForAll.isLoading ||
+    collectionApproved.isLoading;
   const ownerOk =
     nftOwner.data !== undefined &&
     nftOwner.data.toLowerCase() === listing.seller.toLowerCase();
@@ -43,6 +53,6 @@ export function useListingStatus(listing: Listing, marketplace: Address) {
   return {
     name: name.data,
     checking,
-    available: ownerOk && approvalOk,
+    available: ownerOk && approvalOk && collectionApproved.data === true,
   };
 }

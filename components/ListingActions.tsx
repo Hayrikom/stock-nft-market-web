@@ -175,8 +175,7 @@ export function ListingActions({
     <div className="flex flex-col gap-4 text-sm">
       {!checking && !available && (
         <p className="text-xs text-amber-700">
-          Unavailable: the seller no longer owns this NFT or removed the
-          marketplace approval.
+          Unavailable: the seller no longer owns this NFT, removed the marketplace approval, or the collection is no longer approved.
         </p>
       )}
 
