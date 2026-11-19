@@ -1,0 +1,94 @@
+import { MAX_PENDING_PER_CREATOR } from "./config";
+import type { Sql } from "./db";
+import type { ApplicationInput } from "./validation";
+
+export type ApplicationStatus = "pending" | "approved" | "rejected";
+
+export type Application = {
+  id: string;
+  creator: string;
+  name: string;
+  symbol: string;
+  description: string;
+  supply: number;
+  mintPrice: string;
+  paymentToken: string;
+  imageUrl: string | null;
+  status: ApplicationStatus;
+  rejectReason: string | null;
+  collectionAddress: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+function toIso(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  return value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString();
+}
+
+function toApplication(row: Record<string, unknown>): Application {
+  return {
+    id: String(row.id),
+    creator: String(row.creator),
+    name: String(row.name),
+    symbol: String(row.symbol),
+    description: String(row.description),
+    supply: Number(row.supply),
+    mintPrice: String(row.mint_price),
+    paymentToken: String(row.payment_token),
+    imageUrl: row.image_url === null ? null : String(row.image_url),
+    status: String(row.status) as ApplicationStatus,
+    rejectReason: row.reject_reason === null ? null : String(row.reject_reason),
+    collectionAddress: row.collection_address === null ? null : String(row.collection_address),
+    createdAt: toIso(row.created_at) as string,
+    decidedAt: toIso(row.decided_at),
+  };
+}
+
+// ---------- Giris icin tek kullanimlik degerler ----------
+
+export async function saveNonce(sql: Sql, nonce: string, ttlSeconds: number): Promise<void> {
+  await sql`delete from studio_nonces where expires_at < now()`;
+  await sql`insert into studio_nonces (nonce, expires_at) values (${nonce}, now() + (${ttlSeconds}::int * interval '1 second'))`;
+}
+
+// Deger gecerliyse siler ve true doner. Ikinci kez kullanilamaz.
+export async function consumeNonce(sql: Sql, nonce: string): Promise<boolean> {
+  const rows =
+    await sql`delete from studio_nonces where nonce = ${nonce} and expires_at > now() returning nonce`;
+  return rows.length === 1;
+}
+
+// ---------- Basvurular ----------
+
+// Bir cuzdanin bekleyen basvuru sayisi sinira ulastiysa null doner.
+export async function createApplication(
+  sql: Sql,
+  creator: string,
+  input: ApplicationInput
+): Promise<Application | null> {
+  const rows = await sql`
+    insert into studio_applications (creator, name, symbol, description, supply, mint_price, payment_token)
+    select ${creator}, ${input.name}, ${input.symbol}, ${input.description}, ${input.supply}, ${input.mintPrice}, ${input.paymentToken}
+    where (select count(*) from studio_applications where creator = ${creator} and status = 'pending') < ${MAX_PENDING_PER_CREATOR}
+    returning *`;
+  return rows.length === 1 ? toApplication(rows[0]) : null;
+}
+
+export async function listApplicationsByCreator(
+  sql: Sql,
+  creator: string
+): Promise<Application[]> {
+  const rows =
+    await sql`select * from studio_applications where creator = ${creator} order by created_at desc limit 100`;
+  return rows.map(toApplication);
+}
+
+export async function listApplications(
+  sql: Sql,
+  status: ApplicationStatus | null
+): Promise<Application[]> {
+  const rows =
+    await sql`select * from studio_applications where (${status}::text is null or status = ${status}::text) order by created_at desc limit 200`;
+  return rows.map(toApplication);
+}
