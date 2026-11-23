@@ -7,7 +7,7 @@ import { GridIcon, PencilIcon, UserIcon } from "./icons";
 const items = [
   { href: "/profile", label: "Profile", Icon: UserIcon },
   { href: "/", label: "Marketplace", Icon: GridIcon },
-  { href: null, label: "Studio", Icon: PencilIcon },
+  { href: "/studio", label: "Studio", Icon: PencilIcon },
 ] as const;
 
 export function NavLinks({ variant }: { variant: "sidebar" | "bottom" }) {

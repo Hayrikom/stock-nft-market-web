@@ -14,9 +14,13 @@ create table if not exists studio_applications (
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   reject_reason text check (reject_reason is null or char_length(reject_reason) <= 500),
   collection_address text check (collection_address is null or collection_address ~ '^0x[0-9a-f]{40}$'),
+  terms_accepted_at timestamptz,
   created_at timestamptz not null default now(),
   decided_at timestamptz
 );
+
+-- Daha once olusturulmus tablolar icin (yaratici beyaninin onay zamani)
+alter table studio_applications add column if not exists terms_accepted_at timestamptz;
 
 create index if not exists studio_applications_creator_idx
   on studio_applications (creator, created_at desc);

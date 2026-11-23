@@ -17,6 +17,7 @@ export type Application = {
   status: ApplicationStatus;
   rejectReason: string | null;
   collectionAddress: string | null;
+  termsAcceptedAt: string | null;
   createdAt: string;
   decidedAt: string | null;
 };
@@ -40,6 +41,7 @@ function toApplication(row: Record<string, unknown>): Application {
     status: String(row.status) as ApplicationStatus,
     rejectReason: row.reject_reason === null ? null : String(row.reject_reason),
     collectionAddress: row.collection_address === null ? null : String(row.collection_address),
+    termsAcceptedAt: toIso(row.terms_accepted_at),
     createdAt: toIso(row.created_at) as string,
     decidedAt: toIso(row.decided_at),
   };
@@ -68,8 +70,8 @@ export async function createApplication(
   input: ApplicationInput
 ): Promise<Application | null> {
   const rows = await sql`
-    insert into studio_applications (creator, name, symbol, description, supply, mint_price, payment_token)
-    select ${creator}, ${input.name}, ${input.symbol}, ${input.description}, ${input.supply}, ${input.mintPrice}, ${input.paymentToken}
+    insert into studio_applications (creator, name, symbol, description, supply, mint_price, payment_token, terms_accepted_at)
+    select ${creator}, ${input.name}, ${input.symbol}, ${input.description}, ${input.supply}, ${input.mintPrice}, ${input.paymentToken}, now()
     where (select count(*) from studio_applications where creator = ${creator} and status = 'pending') < ${MAX_PENDING_PER_CREATOR}
     returning *`;
   return rows.length === 1 ? toApplication(rows[0]) : null;

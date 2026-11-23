@@ -52,6 +52,12 @@ export function validateApplicationInput(raw: unknown): ValidationResult {
     errors.push(`Supply must be a whole number between ${MIN_SUPPLY} and ${MAX_SUPPLY}.`);
   }
 
+  // Yaratici beyani: icerik uzerinde hakki oldugunu ve yasa disi icerik olmadigini onaylamali.
+  // (Onay zamani veritabaninda saklanir.)
+  if (body.acceptedTerms !== true) {
+    errors.push("You must confirm that you have the rights to this content and that it is legal.");
+  }
+
   // Odeme tokeni: sitenin destekledigi stok tokenlarindan biri olmali
   const tokenRaw = asString(body.paymentToken).toLowerCase();
   const token = isAddress(tokenRaw, { strict: false })
