@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
-import { useConnection, useSignMessage } from "wagmi";
 import { networkConfig } from "../../config/chains";
-import { apiGet, apiPost, walletErrorText } from "../../lib/studio/client";
-import type { Session } from "../../lib/studio/client";
+import { apiGet, apiPost } from "../../lib/studio/client";
 import { MAX_SUPPLY, MIN_SUPPLY } from "../../lib/studio/config";
 import type { Application } from "../../lib/studio/repo";
 import { Paper } from "../shell/Paper";
+import { useStudioAuth } from "./useStudioAuth";
 
 const inputClass =
   "w-full rounded-lg border border-zinc-400 bg-white/60 px-3 py-2 text-sm placeholder:text-zinc-500";
@@ -22,22 +21,6 @@ function useMounted(): boolean {
     () => true,
     () => false
   );
-}
-
-// Giris durumunu sunucudan okur. session === null: henuz yukleniyor.
-function useSession() {
-  const [session, setSession] = useState<Session | null>(null);
-
-  const refresh = useCallback(async () => {
-    const result = await apiGet<Session>("/api/studio/me");
-    setSession(result.ok ? result.data : { address: null, isAdmin: false });
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  return { session, refresh };
 }
 
 function shorten(address: string): string {
@@ -246,17 +229,11 @@ function MyApplications({ items, loading }: { items: Application[]; loading: boo
 
 export function StudioApp() {
   const mounted = useMounted();
-  const connection = useConnection();
-  const { mutateAsync: signMessageAsync } = useSignMessage();
-  const { session, refresh } = useSession();
+  const { connection, session, wallet, signedIn, signingIn, signInError, signIn, signOut } =
+    useStudioAuth();
 
-  const [signingIn, setSigningIn] = useState(false);
-  const [signInError, setSignInError] = useState<string | null>(null);
   const [items, setItems] = useState<Application[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
-
-  const wallet = connection.isConnected ? connection.address?.toLowerCase() ?? null : null;
-  const signedIn = session !== null && session.address !== null && session.address === wallet;
 
   const loadItems = useCallback(async () => {
     setLoadingItems(true);
@@ -270,36 +247,9 @@ export function StudioApp() {
     if (signedInAddress) void loadItems();
   }, [signedInAddress, loadItems]);
 
-  async function handleSignIn() {
-    if (!connection.address) return;
-    setSigningIn(true);
-    setSignInError(null);
-    try {
-      const nonce = await apiPost<{ nonce: string; issuedAt: string; message: string }>(
-        "/api/studio/nonce",
-        { address: connection.address }
-      );
-      if (!nonce.ok) throw new Error(nonce.error);
-      const signature = await signMessageAsync({ message: nonce.data.message });
-      const login = await apiPost<Session>("/api/studio/login", {
-        address: connection.address,
-        nonce: nonce.data.nonce,
-        issuedAt: nonce.data.issuedAt,
-        signature,
-      });
-      if (!login.ok) throw new Error(login.error);
-      await refresh();
-    } catch (error) {
-      setSignInError(walletErrorText(error));
-    } finally {
-      setSigningIn(false);
-    }
-  }
-
   async function handleSignOut() {
-    await apiPost("/api/studio/logout", {});
+    await signOut();
     setItems([]);
-    await refresh();
   }
 
   if (!mounted) return null;
@@ -318,6 +268,13 @@ export function StudioApp() {
             <li>One image for every item (edition). More formats come later.</li>
             <li>Supply, price and payment token are fixed after approval.</li>
           </ul>
+          {signedIn && session?.isAdmin && (
+            <p className="mt-3 text-sm">
+              <Link href="/studio/admin" className="font-medium underline">
+                Open the admin screen
+              </Link>
+            </p>
+          )}
         </Paper>
 
         {!connection.isConnected ? (
@@ -340,7 +297,7 @@ export function StudioApp() {
                 : "Sign a short message with your wallet to prove it is yours. This sends no transaction and costs no gas."}
             </p>
             {signInError && <p role="alert" className="mt-2 text-xs text-red-700">{signInError}</p>}
-            <button className={`${primaryButton} mt-3`} disabled={signingIn} onClick={handleSignIn}>
+            <button className={`${primaryButton} mt-3`} disabled={signingIn} onClick={signIn}>
               {signingIn ? "Waiting for wallet..." : "Sign in with wallet"}
             </button>
           </Paper>

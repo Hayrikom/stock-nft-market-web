@@ -94,3 +94,37 @@ export async function listApplications(
     await sql`select * from studio_applications where (${status}::text is null or status = ${status}::text) order by created_at desc limit 200`;
   return rows.map(toApplication);
 }
+
+export async function getApplication(sql: Sql, id: string): Promise<Application | null> {
+  const rows = await sql`select * from studio_applications where id = ${id}`;
+  return rows.length === 1 ? toApplication(rows[0]) : null;
+}
+
+// Sadece bekleyen basvuru reddedilebilir. Zaten karar verilmisse null doner.
+export async function rejectApplication(
+  sql: Sql,
+  id: string,
+  reason: string
+): Promise<Application | null> {
+  const rows = await sql`
+    update studio_applications
+    set status = 'rejected', reject_reason = ${reason}, decided_at = now()
+    where id = ${id} and status = 'pending'
+    returning *`;
+  return rows.length === 1 ? toApplication(rows[0]) : null;
+}
+
+// Sadece bekleyen basvuru onaylanabilir. Ayni koleksiyon adresi ikinci bir basvuruya baglanamaz
+// (veritabaninda benzersiz dizin var; ihlalde hata firlatilir, kod 23505).
+export async function markApproved(
+  sql: Sql,
+  id: string,
+  collectionAddress: string
+): Promise<Application | null> {
+  const rows = await sql`
+    update studio_applications
+    set status = 'approved', collection_address = ${collectionAddress}, decided_at = now()
+    where id = ${id} and status = 'pending'
+    returning *`;
+  return rows.length === 1 ? toApplication(rows[0]) : null;
+}

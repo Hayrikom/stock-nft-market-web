@@ -19,6 +19,7 @@ export type NetworkConfig = {
   marketplace: Address | null;
   stockTokens: StockTokenConfig[];
   demoNft: Address | null; // sadece testnet: MockNFT
+  studioFactory: Address | null; // Studio koleksiyon fabrikasi
 };
 
 // ---------- Testnet: Base Sepolia (84532) ----------
@@ -66,6 +67,7 @@ const testnet: NetworkConfig = {
     },
   ],
   demoNft: "0x833E0e1eA6861EE38f44D985cb18683c4E3fe94E",
+  studioFactory: "0xa571F2832D2f0e0864F36dCC386c07160f3B4ce0",
 };
 
 // ---------- Mainnet: Base (8453) ----------
@@ -78,6 +80,7 @@ const mainnet: NetworkConfig = {
   marketplace: null,
   stockTokens: [],
   demoNft: null,
+  studioFactory: null,
 };
 
 const EXPECTED_CHAIN_ID: Record<AppEnv, number> = {
@@ -108,7 +111,7 @@ if (networkConfig.chain.id !== EXPECTED_CHAIN_ID[APP_ENV]) {
 
 // 2) Mainnet ayarinda hicbir test adresi bulunmamali.
 function collectAddresses(cfg: NetworkConfig): string[] {
-  return [cfg.marketplace, cfg.demoNft, ...cfg.stockTokens.map((t) => t.address)]
+  return [cfg.marketplace, cfg.demoNft, cfg.studioFactory, ...cfg.stockTokens.map((t) => t.address)]
     .filter((a): a is Address => a !== null)
     .map((a) => a.toLowerCase());
 }

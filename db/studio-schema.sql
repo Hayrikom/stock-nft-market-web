@@ -27,6 +27,10 @@ create index if not exists studio_applications_creator_idx
 create index if not exists studio_applications_status_idx
   on studio_applications (status, created_at desc);
 
+-- Bir koleksiyon adresi sadece tek bir basvuruya baglanabilir
+create unique index if not exists studio_applications_collection_idx
+  on studio_applications (collection_address) where collection_address is not null;
+
 -- Giris icin tek kullanimlik, kisa omurlu rastgele degerler (nonce)
 create table if not exists studio_nonces (
   nonce text primary key,
