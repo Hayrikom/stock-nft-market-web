@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { Address } from "viem";
-import {
-  useChains,
-  useConnection,
-  useReadContract,
-  useReadContracts,
-} from "wagmi";
+import { useChains, useConfig, useConnection } from "wagmi";
+import type { Config } from "wagmi";
+import { readContract } from "wagmi/actions";
 import { marketplaceAbi, nftAbi } from "../config/abis";
 import {
   EXPECTED_CHAIN,
@@ -20,14 +18,17 @@ import { formatAmount } from "../lib/format";
 import { gradientFor, lookFor } from "../lib/look";
 import { useActiveListings } from "../lib/useActiveListings";
 import type { Listing } from "../lib/useActiveListings";
+import { useStudioCollections } from "../lib/studio/useStudioCollections";
 import { useTxFlow } from "../lib/useTxFlow";
 import { FiatHint } from "./FiatHint";
 import { ListNftForm, StatusLine, isBusy } from "./ListNftForm";
 import { Paper } from "./shell/Paper";
 
-// Testnet icin basit tarama: MockNFT'nin 1..nextTokenId-1 numaralarina bakariz.
-// Gercek koleksiyonlarda bu yontem calismaz; orada indexer (olay tarayici) gerekir.
-const MAX_SCAN = 200;
+// Basit tarama: bir koleksiyonda kullanicinin NFT'lerini bulmak icin numaralara sirayla bakariz.
+// Kullanicinin elindeki adet (balanceOf) bulununca durur. Cok buyuk koleksiyonlarda bu yontem yavaslar;
+// orada indexer (olay tarayici) gerekir (runbook).
+const MAX_SCAN = 2000;
+const CHUNK = 200;
 
 const buttonClass =
   "rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-700 disabled:opacity-40";
@@ -206,50 +207,77 @@ function NftCard({
   );
 }
 
-function OwnedNfts({
-  owner,
-  nft,
-  marketplace,
-}: {
-  owner: Address;
-  nft: Address;
-  marketplace: Address;
-}) {
-  const name = useReadContract({
-    address: nft,
-    abi: nftAbi,
-    functionName: "name",
-  });
-  const next = useReadContract({
-    address: nft,
-    abi: nftAbi,
-    functionName: "nextTokenId",
-  });
+type OwnedToken = { nft: Address; id: bigint; collectionName: string };
 
-  // Gecerli numaralar: 1 .. nextTokenId-1
-  const count =
-    next.data === undefined ? 0 : Math.min(Number(next.data) - 1, MAX_SCAN);
-  const ids = Array.from({ length: Math.max(count, 0) }, (_, i) =>
-    BigInt(i + 1)
-  );
-
-  // Her numara icin ownerOf(id); hepsi tek istekte okunur.
-  const owners = useReadContracts({
-    contracts: ids.map((id) => ({
-      address: nft,
-      abi: nftAbi,
-      functionName: "ownerOf" as const,
-      args: [id] as const,
-    })),
-    query: { enabled: ids.length > 0 },
-  });
-
-  const ownedIds = ids.filter((_, index) => {
-    const entry = owners.data?.[index];
-    return (
-      entry?.status === "success" &&
-      entry.result.toLowerCase() === owner.toLowerCase()
+// Bir koleksiyonda 'owner' adresine ait numaralari bulur (en fazla 'balance' adet).
+async function findOwnedIds(
+  config: Config,
+  nft: Address,
+  owner: Address,
+  supply: number,
+  balance: number
+): Promise<bigint[]> {
+  const found: bigint[] = [];
+  for (let start = 1; start <= supply && found.length < balance; start += CHUNK) {
+    const end = Math.min(start + CHUNK - 1, supply);
+    const ids = Array.from({ length: end - start + 1 }, (_, i) => BigInt(start + i));
+    const results = await Promise.all(
+      ids.map((id) =>
+        readContract(config, { address: nft, abi: nftAbi, functionName: "ownerOf", args: [id] }).then(
+          (current) => (current.toLowerCase() === owner.toLowerCase() ? id : null),
+          () => null
+        )
+      )
     );
+    for (const id of results) if (id !== null) found.push(id);
+  }
+  return found.slice(0, balance);
+}
+
+function OwnedNfts({ owner, marketplace }: { owner: Address; marketplace: Address }) {
+  const config = useConfig();
+  const demo = networkConfig.demoNft;
+  const studio = useStudioCollections(50);
+
+  // Kullanicinin NFT'leri: test koleksiyonu (varsa) ve tum Studio koleksiyonlari
+  const studioKey = (studio.data ?? []).map((c) => `${c.address}:${c.totalSupply}`).join(",");
+  const owned = useQuery({
+    queryKey: ["owned-nfts", owner, demo, studioKey],
+    enabled: !studio.isLoading,
+    queryFn: async (): Promise<OwnedToken[]> => {
+      const sources: { address: Address; name: string; supply: number }[] = [];
+      if (demo) {
+        // Test koleksiyonu okunamazsa (ornegin kontrat yoksa) diger koleksiyonlari engellemesin.
+        try {
+          const [name, next] = await Promise.all([
+            readContract(config, { address: demo, abi: nftAbi, functionName: "name" }),
+            readContract(config, { address: demo, abi: nftAbi, functionName: "nextTokenId" }),
+          ]);
+          sources.push({ address: demo, name, supply: Number(next) - 1 });
+        } catch {
+          // atla
+        }
+      }
+      for (const c of studio.data ?? []) {
+        sources.push({ address: c.address, name: c.name, supply: Number(c.totalSupply) });
+      }
+
+      const perCollection = await Promise.all(
+        sources.map(async (s): Promise<OwnedToken[]> => {
+          try {
+            const balance = Number(
+              await readContract(config, { address: s.address, abi: nftAbi, functionName: "balanceOf", args: [owner] })
+            );
+            if (balance === 0) return [];
+            const ids = await findOwnedIds(config, s.address, owner, Math.min(s.supply, MAX_SCAN), balance);
+            return ids.map((id) => ({ nft: s.address, id, collectionName: s.name }));
+          } catch {
+            return []; // bir koleksiyon okunamazsa digerleri yine gosterilir
+          }
+        })
+      );
+      return perCollection.flat();
+    },
   });
 
   // Aktif ilanlar: NFT saticida kaldigi icin listelenmis NFT de burada gorunur.
@@ -259,23 +287,26 @@ function OwnedNfts({
     refresh: refreshListings,
   } = useActiveListings(marketplace);
 
-  function listingFor(id: bigint): Listing | undefined {
+  function listingFor(token: OwnedToken): Listing | undefined {
     return listings.find(
       (l) =>
-        l.nftContract.toLowerCase() === nft.toLowerCase() &&
-        l.tokenId === id &&
+        l.nftContract.toLowerCase() === token.nft.toLowerCase() &&
+        l.tokenId === token.id &&
         l.seller.toLowerCase() === owner.toLowerCase()
     );
   }
 
+  const { refetch: refetchOwned } = owned;
+  const { refetch: refetchStudio } = studio;
   function refreshAll() {
-    next.refetch();
-    owners.refetch();
+    void refetchStudio();
+    void refetchOwned();
     refreshListings();
   }
 
   // Ilanlar yuklenmeden kart gostermeyiz: yoksa listelenmis NFT bir an "List for sale" gibi gorunur.
-  const loading = next.isLoading || owners.isLoading || listingsLoading;
+  const loading = studio.isLoading || owned.isLoading || listingsLoading;
+  const tokens = owned.data ?? [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -285,9 +316,7 @@ function OwnedNfts({
       >
         <div>
           <h2 className="font-mono text-lg font-bold">My NFTs</h2>
-          <p className="text-xs text-zinc-600">
-            {name.data ?? "Collection"} on {networkConfig.chain.name}
-          </p>
+          <p className="text-xs text-zinc-600">All collections on {networkConfig.chain.name}</p>
         </div>
         <button
           className="rounded-lg border border-zinc-400 px-3 py-2 text-xs font-medium hover:bg-black/5"
@@ -299,24 +328,28 @@ function OwnedNfts({
 
       {loading && <p className="text-sm text-white/90">Loading...</p>}
 
-      {!loading && ownedIds.length === 0 && (
+      {!loading && tokens.length === 0 && (
         <Paper className="max-w-md -rotate-1">
           <p className="text-sm text-zinc-700">
-            You don&apos;t own any NFTs from this collection yet.
+            You don&apos;t own any NFTs yet. Mint one from a launch on the{" "}
+            <Link href="/" className="font-medium underline">
+              home page
+            </Link>
+            .
           </p>
         </Paper>
       )}
 
       {!loading && (
         <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-          {ownedIds.map((id) => (
+          {tokens.map((token) => (
             <NftCard
-              key={id.toString()}
-              id={id}
-              nft={nft}
+              key={`${token.nft}-${token.id.toString()}`}
+              id={token.id}
+              nft={token.nft}
               owner={owner}
-              collectionName={name.data}
-              listing={listingFor(id)}
+              collectionName={token.collectionName}
+              listing={listingFor(token)}
               onChanged={refreshAll}
             />
           ))}
@@ -337,10 +370,9 @@ export function MyNfts() {
 
   if (!mounted || !connection.isConnected || !connection.address) return null;
 
-  const nft = networkConfig.demoNft;
   const marketplace = networkConfig.marketplace;
 
-  if (!nft || !marketplace) {
+  if (!marketplace || (!networkConfig.demoNft && !networkConfig.studioFactory)) {
     return (
       <Paper pin="yellow" className="max-w-md rotate-1">
         <h2 className="font-mono text-lg font-bold">My NFTs</h2>
@@ -351,11 +383,5 @@ export function MyNfts() {
     );
   }
 
-  return (
-    <OwnedNfts
-      owner={connection.address}
-      nft={nft}
-      marketplace={marketplace}
-    />
-  );
+  return <OwnedNfts owner={connection.address} marketplace={marketplace} />;
 }

@@ -7,6 +7,7 @@ import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { Paper } from "../../../components/shell/Paper";
+import { MintPanel } from "../../../components/studio/MintPanel";
 import { nftAbi } from "../../../config/abis";
 import { findStockToken, networkConfig } from "../../../config/chains";
 import { formatAmount, shortenAddress } from "../../../lib/format";
@@ -139,6 +140,8 @@ function CollectionView({
           </p>
         </Paper>
       </div>
+
+      <MintPanel contract={contract} />
 
       {/* ---------- Satistaki urunler ---------- */}
       <Paper pin="blue">
