@@ -2,7 +2,7 @@ import { getSessionAddress, isSameOrigin } from "../../../../lib/studio/auth";
 import { MAX_PENDING_PER_CREATOR } from "../../../../lib/studio/config";
 import { getSql } from "../../../../lib/studio/db";
 import { errorResponse, jsonResponse, readJsonBody } from "../../../../lib/studio/http";
-import { createApplication, listApplicationsByCreator } from "../../../../lib/studio/repo";
+import { createApplication, hasUpload, listApplicationsByCreator } from "../../../../lib/studio/repo";
 import { validateApplicationInput } from "../../../../lib/studio/validation";
 
 export const runtime = "nodejs";
@@ -33,6 +33,10 @@ export async function POST(req: Request) {
   if (!result.ok) return jsonResponse({ error: "Invalid application.", details: result.errors }, 400);
 
   try {
+    // Gorsel, bu cuzdanin Studio uzerinden yukledigi bir gorsel olmali (baskasinin ya da rastgele bir adres olmasin)
+    if (!(await hasUpload(getSql(), address, result.value.imageUrl))) {
+      return jsonResponse({ error: "Invalid application.", details: ["Upload an image for the collection."] }, 400);
+    }
     const application = await createApplication(getSql(), address, result.value);
     if (!application) {
       return errorResponse(

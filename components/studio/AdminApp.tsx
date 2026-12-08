@@ -7,6 +7,7 @@ import type { Address } from "viem";
 import { useChains, useReadContract } from "wagmi";
 import { EXPECTED_CHAIN, isExpectedChain, networkConfig } from "../../config/chains";
 import { marketplaceAdminAbi, studioFactoryAbi } from "../../config/studioAbis";
+import { ipfsToHttp } from "../../lib/studio/ipfs";
 import { apiGet, apiPost } from "../../lib/studio/client";
 import type { Application } from "../../lib/studio/repo";
 import { useTxFlow } from "../../lib/useTxFlow";
@@ -142,6 +143,14 @@ function PendingCard({
           {new Date(app.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
         </p>
       </div>
+      {ipfsToHttp(app.imageUrl) ? (
+        <a href={ipfsToHttp(app.imageUrl) ?? "#"} target="_blank" rel="noopener noreferrer" className="self-start">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={ipfsToHttp(app.imageUrl) ?? ""} alt="Collection image" className="h-40 w-40 border border-zinc-400 object-cover" />
+        </a>
+      ) : (
+        <p className="text-xs text-amber-800">No image uploaded (older application).</p>
+      )}
       <p className="whitespace-pre-wrap break-words rounded bg-black/5 p-2 text-xs">{app.description}</p>
       <p className="text-xs">
         <b>{app.supply.toLocaleString("en-US")}</b> items at <b>{app.mintPrice} {token?.symbol ?? "?"}</b> each.

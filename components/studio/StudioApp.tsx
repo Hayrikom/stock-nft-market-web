@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { networkConfig } from "../../config/chains";
 import { apiGet, apiPost } from "../../lib/studio/client";
+import { IMAGE_MAX_BYTES, ipfsToHttp } from "../../lib/studio/ipfs";
 import { MAX_SUPPLY, MIN_SUPPLY } from "../../lib/studio/config";
 import type { Application } from "../../lib/studio/repo";
 import { Paper } from "../shell/Paper";
@@ -52,6 +53,43 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [done, setDone] = useState(false);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+
+  async function handleFile(file: File | undefined) {
+    setImageError(null);
+    setImageUrl(null);
+    setPreview(null);
+    if (!file) return;
+    if (!/^image\/(png|jpeg|gif)$/.test(file.type)) {
+      setImageError("Only PNG, JPG or GIF images are allowed.");
+      return;
+    }
+    if (file.size > IMAGE_MAX_BYTES) {
+      setImageError("Image must be 2 MB or smaller.");
+      return;
+    }
+    setPreview(URL.createObjectURL(file));
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/studio/upload", { method: "POST", body, cache: "no-store" });
+      const json = (await res.json().catch(() => ({}))) as { imageUrl?: unknown; error?: unknown };
+      if (!res.ok || typeof json.imageUrl !== "string") {
+        setPreview(null);
+        setImageError(typeof json.error === "string" ? json.error : "Upload failed. Please try again.");
+      } else {
+        setImageUrl(json.imageUrl);
+      }
+    } catch {
+      setPreview(null);
+      setImageError("Network error. Please try again.");
+    }
+    setUploading(false);
+  }
 
   const token = tokens.find((t) => t.address === paymentToken);
 
@@ -68,6 +106,7 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
       mintPrice,
       paymentToken,
       acceptedTerms: accepted,
+      imageUrl,
     });
     setBusy(false);
     if (!result.ok) {
@@ -78,6 +117,8 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
     setSymbol("");
     setDescription("");
     setMintPrice("");
+    setImageUrl(null);
+    setPreview(null);
     setAccepted(false);
     setDone(true);
     onSubmitted();
@@ -135,9 +176,24 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
         <input className={inputClass} inputMode="decimal" value={mintPrice} onChange={(e) => setMintPrice(e.target.value.trim())} placeholder="0.05" />
       </label>
 
-      <p className="text-xs text-zinc-600">
-        Image upload is coming soon. For now applications are text only.
-      </p>
+      <div className="flex flex-col gap-2 text-sm">
+        <span className="font-medium">Collection image</span>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/gif"
+          aria-label="Collection image"
+          className="text-xs"
+          onChange={(e) => void handleFile(e.target.files?.[0])}
+        />
+        <p className="text-xs text-zinc-600">PNG, JPG or GIF, up to 2 MB. Every NFT in the collection uses this image.</p>
+        {preview && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview} alt="Preview" className="h-32 w-32 border border-zinc-400 object-cover" />
+        )}
+        {uploading && <p className="text-xs text-zinc-700">Uploading...</p>}
+        {imageUrl && !uploading && <p className="text-xs text-emerald-700">Image uploaded.</p>}
+        {imageError && <p role="alert" className="text-xs text-red-700">{imageError}</p>}
+      </div>
 
       <label className="flex items-start gap-2 text-xs text-zinc-700">
         <input type="checkbox" className="mt-0.5" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
@@ -161,7 +217,7 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
         </p>
       )}
 
-      <button className={`${primaryButton} self-start`} disabled={busy || !accepted}>
+      <button className={`${primaryButton} self-start`} disabled={busy || !accepted || uploading || !imageUrl}>
         {busy ? "Sending..." : "Submit application"}
       </button>
     </form>
@@ -188,7 +244,11 @@ function MyApplications({ items, loading }: { items: Application[]; loading: boo
           {items.map((a) => (
             <li key={a.id} className="flex flex-col gap-1 py-3 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <p className="truncate font-medium">
+                {ipfsToHttp(a.imageUrl) && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={ipfsToHttp(a.imageUrl) ?? ""} alt="" className="h-10 w-10 shrink-0 border border-zinc-400 object-cover" />
+                )}
+                <p className="min-w-0 flex-1 truncate font-medium">
                   {a.name} <span className="font-mono text-xs text-zinc-600">{a.symbol}</span>
                 </p>
                 <StatusChip status={a.status} />

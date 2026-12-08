@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import { networkConfig, findStockToken } from "../../config/chains";
 import { formatAmount } from "../../lib/format";
 import { useStudioCollections } from "../../lib/studio/useStudioCollections";
+import { CollectionImage } from "../studio/CollectionImage";
 import { Paper } from "../shell/Paper";
 
 // Ana sayfadaki "Launches" notu: Studio'dan acilmis son koleksiyonlar ve mint durumlari.
@@ -30,6 +31,12 @@ export function LaunchesNote() {
           return (
             <li key={c.address}>
               <Link href={`/collection/${c.address}`} className="flex items-center gap-3 py-3 hover:bg-black/5">
+                <CollectionImage
+                  address={c.address}
+                  alt=""
+                  className="h-12 w-12 shrink-0 border border-zinc-400 object-cover"
+                  fallback={null}
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">
                     {c.name} <span className="font-mono text-xs text-zinc-600">{c.symbol}</span>

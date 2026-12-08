@@ -1,6 +1,7 @@
 import { isAddress, parseUnits } from "viem";
 import { networkConfig } from "../../config/chains";
 import { MAX_SUPPLY, MIN_SUPPLY } from "./config";
+import { isIpfsUri } from "./ipfs";
 
 export type ApplicationInput = {
   name: string;
@@ -9,6 +10,7 @@ export type ApplicationInput = {
   supply: number;
   mintPrice: string; // ondalik yazi (ornek "0.05"), odeme tokeninin birimiyle
   paymentToken: string; // kucuk harfli adres
+  imageUrl: string; // ipfs://<cid> (Studio yuklemesinden)
 };
 
 export type ValidationResult =
@@ -51,6 +53,10 @@ export function validateApplicationInput(raw: unknown): ValidationResult {
   ) {
     errors.push(`Supply must be a whole number between ${MIN_SUPPLY} and ${MAX_SUPPLY}.`);
   }
+
+  // Gorsel: Studio'nun kendi yukleme noktasindan gelen ipfs:// adresi olmali (sahiplik sunucuda ayrica kontrol edilir)
+  const imageUrl = asString(body.imageUrl);
+  if (!isIpfsUri(imageUrl)) errors.push("Upload an image for the collection.");
 
   // Yaratici beyani: icerik uzerinde hakki oldugunu ve yasa disi icerik olmadigini onaylamali.
   // (Onay zamani veritabaninda saklanir.)
@@ -95,6 +101,7 @@ export function validateApplicationInput(raw: unknown): ValidationResult {
       supply: supply as number,
       mintPrice,
       paymentToken: tokenRaw,
+      imageUrl,
     },
   };
 }

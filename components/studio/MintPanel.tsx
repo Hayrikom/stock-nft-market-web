@@ -11,6 +11,7 @@ import { studioCollectionAbi, studioFactoryAbi } from "../../config/studioAbis";
 import { formatAmount, shortenAddress } from "../../lib/format";
 import { useTxFlow } from "../../lib/useTxFlow";
 import { FiatHint } from "../FiatHint";
+import { CollectionImage } from "./CollectionImage";
 import { StatusLine, isBusy } from "../ListNftForm";
 import { Paper } from "../shell/Paper";
 
@@ -202,6 +203,13 @@ export function MintPanel({ contract }: { contract: Address }) {
           Creator {creator.data ? shortenAddress(creator.data) : "..."}
         </p>
       </div>
+
+      <CollectionImage
+        address={contract}
+        alt={String(name.data ?? "Collection")}
+        className="mt-3 aspect-square w-full max-w-[16rem] border border-zinc-400 object-cover"
+        fallback={null}
+      />
 
       <div className="mt-3">
         <div className="flex justify-between text-xs text-zinc-700">

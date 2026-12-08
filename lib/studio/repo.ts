@@ -70,8 +70,8 @@ export async function createApplication(
   input: ApplicationInput
 ): Promise<Application | null> {
   const rows = await sql`
-    insert into studio_applications (creator, name, symbol, description, supply, mint_price, payment_token, terms_accepted_at)
-    select ${creator}, ${input.name}, ${input.symbol}, ${input.description}, ${input.supply}, ${input.mintPrice}, ${input.paymentToken}, now()
+    insert into studio_applications (creator, name, symbol, description, supply, mint_price, payment_token, image_url, terms_accepted_at)
+    select ${creator}, ${input.name}, ${input.symbol}, ${input.description}, ${input.supply}, ${input.mintPrice}, ${input.paymentToken}, ${input.imageUrl}, now()
     where (select count(*) from studio_applications where creator = ${creator} and status = 'pending') < ${MAX_PENDING_PER_CREATOR}
     returning *`;
   return rows.length === 1 ? toApplication(rows[0]) : null;
@@ -126,5 +126,31 @@ export async function markApproved(
     set status = 'approved', collection_address = ${collectionAddress}, decided_at = now()
     where id = ${id} and status = 'pending'
     returning *`;
+  return rows.length === 1 ? toApplication(rows[0]) : null;
+}
+
+// ---------- Gorsel yuklemeleri ----------
+
+export async function recordUpload(sql: Sql, creator: string, imageUrl: string): Promise<void> {
+  await sql`insert into studio_uploads (creator, image_url) values (${creator}, ${imageUrl})`;
+}
+
+// Son bir saatte bu cuzdanin yaptigi yukleme sayisi
+export async function countRecentUploads(sql: Sql, creator: string): Promise<number> {
+  const rows =
+    await sql`select count(*)::int as n from studio_uploads where creator = ${creator} and created_at > now() - interval '1 hour'`;
+  return Number(rows[0]?.n ?? 0);
+}
+
+// Basvuruda kullanilan gorsel, gercekten bu cuzdanin yukledigi bir gorsel mi?
+export async function hasUpload(sql: Sql, creator: string, imageUrl: string): Promise<boolean> {
+  const rows =
+    await sql`select 1 as ok from studio_uploads where creator = ${creator} and image_url = ${imageUrl} limit 1`;
+  return rows.length > 0;
+}
+
+export async function getApprovedByCollection(sql: Sql, collectionAddress: string): Promise<Application | null> {
+  const rows =
+    await sql`select * from studio_applications where collection_address = ${collectionAddress} and status = 'approved'`;
   return rows.length === 1 ? toApplication(rows[0]) : null;
 }

@@ -16,6 +16,7 @@ import {
 } from "../config/chains";
 import { formatAmount } from "../lib/format";
 import { gradientFor, lookFor } from "../lib/look";
+import { CollectionImage } from "./studio/CollectionImage";
 import { useActiveListings } from "../lib/useActiveListings";
 import type { Listing } from "../lib/useActiveListings";
 import { useStudioCollections } from "../lib/studio/useStudioCollections";
@@ -169,13 +170,20 @@ function NftCard({
     <li
       className={`pin ${look.pin} relative bg-[#fdfcf8] p-3 pb-4 shadow-[0_10px_22px_rgba(15,35,65,0.35)] transition-transform hover:rotate-0 ${look.tilt}`}
     >
-      <div
-        className={`flex aspect-square items-center justify-center bg-gradient-to-br text-3xl font-semibold text-white ${gradientFor(
-          id
-        )}`}
-      >
-        #{id.toString()}
-      </div>
+      <CollectionImage
+        address={nft}
+        alt={`${collectionName ?? "NFT"} #${id.toString()}`}
+        className="aspect-square w-full object-cover"
+        fallback={
+          <div
+            className={`flex aspect-square items-center justify-center bg-gradient-to-br text-3xl font-semibold text-white ${gradientFor(
+              id
+            )}`}
+          >
+            #{id.toString()}
+          </div>
+        }
+      />
 
       <div className="px-1 pt-3 text-sm">
         <p className="font-hand text-2xl leading-tight">

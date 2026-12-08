@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // NFT metadata (standart ERC-721 metadata JSON'u). Koleksiyon kontratinin tokenURI'si bu adresi gosterir.
-// Not: Bu adres bizim sunucumuzda durur, icerigi degistirilebilir. Mainnet'ten once gorsel ve metadata
-// IPFS'e tasinacak (runbook).
+// Gorsel IPFS'te (ipfs://<cid>) durur ve degismez. Metadata JSON'unun kendisi bizim sunucumuzda durur;
+// mainnet'ten once bunu da IPFS'e tasima karari runbook'ta.
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   if (!UUID.test(id)) return errorResponse(400, "Invalid id.");
