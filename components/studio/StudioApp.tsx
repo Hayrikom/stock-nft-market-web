@@ -56,6 +56,7 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
 
   async function handleFile(file: File | undefined) {
@@ -119,6 +120,7 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
     setMintPrice("");
     setImageUrl(null);
     setPreview(null);
+    setFileName(null);
     setAccepted(false);
     setDone(true);
     onSubmitted();
@@ -178,13 +180,26 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
 
       <div className="flex flex-col gap-2 text-sm">
         <span className="font-medium">Collection image</span>
-        <input
-          type="file"
-          accept="image/png,image/jpeg,image/gif"
-          aria-label="Collection image"
-          className="text-xs"
-          onChange={(e) => void handleFile(e.target.files?.[0])}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Tarayicinin kendi "Dosya Sec" dugmesi tarayici diliyle gelir; bu yuzden kendi dugmemizi kullaniyoruz. */}
+          <label className="cursor-pointer rounded-lg border-2 border-zinc-900 bg-white px-4 py-2 text-sm font-semibold shadow-[2px_2px_0_#18181b] hover:bg-zinc-100 focus-within:ring-2 focus-within:ring-blue-600 focus-within:ring-offset-2">
+            {imageUrl || uploading ? "Change image" : "Choose image"}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/gif"
+              aria-label="Collection image"
+              className="sr-only"
+              onChange={(e) => {
+                const input = e.target;
+                const file = input.files?.[0];
+                setFileName(file ? file.name : null);
+                void handleFile(file);
+                input.value = ""; // ayni dosya tekrar secilebilsin
+              }}
+            />
+          </label>
+          <span className="min-w-0 truncate text-xs text-zinc-700">{fileName ?? "No file chosen"}</span>
+        </div>
         <p className="text-xs text-zinc-600">PNG, JPG or GIF, up to 2 MB. Every NFT in the collection uses this image.</p>
         {preview && (
           // eslint-disable-next-line @next/next/no-img-element
