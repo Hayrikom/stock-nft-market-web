@@ -67,7 +67,9 @@ export async function verifyCreationTx(
     ev.paymentToken.toLowerCase() === app.paymentToken &&
     ev.price === parseUnits(app.mintPrice, token.decimals) &&
     ev.maxSupply === BigInt(app.supply) &&
-    ev.metadataURI.endsWith(`/api/studio/metadata/${app.id}`);
+    (app.metadataUri !== null
+      ? ev.metadataURI === app.metadataUri // IPFS'e sabitlenmis metadata: birebir ayni olmali
+      : ev.metadataURI.endsWith(`/api/studio/metadata/${app.id}`)); // eski basvurular (gorselsiz)
   if (!matches) {
     return { ok: false, status: 400, error: "The created collection does not match this application." };
   }

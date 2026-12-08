@@ -95,10 +95,27 @@ function PendingCard({
     void record(createHash);
   }, [createTx.status, createHash, record]);
 
-  function handleCreate() {
-    if (!factory || !token || !adminReady) return;
+  const [pinning, setPinning] = useState(false);
+
+  async function handleCreate() {
+    if (!factory || !token || !adminReady || pinning) return;
     setMessage(null);
     recordedRef.current = false;
+
+    // Gorselli basvurularda metadata once IPFS'e sabitlenir; kontrata IPFS adresi yazilir.
+    // Gorselsiz (eski) basvurularda eski sunucu adresi kullanilir.
+    let metadataURI = `${window.location.origin}/api/studio/metadata/${app.id}`;
+    if (app.imageUrl) {
+      setPinning(true);
+      const pinned = await apiPost<{ metadataUri: string }>(`/api/studio/admin/applications/${app.id}/pin-metadata`, {});
+      setPinning(false);
+      if (!pinned.ok) {
+        setMessage(pinned.error);
+        return;
+      }
+      metadataURI = pinned.data.metadataUri;
+    }
+
     createTx.write.mutate({
       address: factory,
       abi: studioFactoryAbi,
@@ -107,7 +124,7 @@ function PendingCard({
         {
           name: app.name,
           symbol: app.symbol,
-          metadataURI: `${window.location.origin}/api/studio/metadata/${app.id}`,
+          metadataURI,
           creator: app.creator as Address,
           paymentToken: token.address,
           price: parseUnits(app.mintPrice, token.decimals),
@@ -130,7 +147,7 @@ function PendingCard({
     onChanged();
   }
 
-  const busy = isBusy(createTx.status) || recording;
+  const busy = isBusy(createTx.status) || recording || pinning;
 
   return (
     <li className="flex flex-col gap-2 py-4 text-sm">

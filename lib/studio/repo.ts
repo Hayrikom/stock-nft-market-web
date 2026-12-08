@@ -14,6 +14,7 @@ export type Application = {
   mintPrice: string;
   paymentToken: string;
   imageUrl: string | null;
+  metadataUri: string | null;
   status: ApplicationStatus;
   rejectReason: string | null;
   collectionAddress: string | null;
@@ -38,6 +39,7 @@ function toApplication(row: Record<string, unknown>): Application {
     mintPrice: String(row.mint_price),
     paymentToken: String(row.payment_token),
     imageUrl: row.image_url === null ? null : String(row.image_url),
+    metadataUri: row.metadata_uri === null || row.metadata_uri === undefined ? null : String(row.metadata_uri),
     status: String(row.status) as ApplicationStatus,
     rejectReason: row.reject_reason === null ? null : String(row.reject_reason),
     collectionAddress: row.collection_address === null ? null : String(row.collection_address),
@@ -152,5 +154,15 @@ export async function hasUpload(sql: Sql, creator: string, imageUrl: string): Pr
 export async function getApprovedByCollection(sql: Sql, collectionAddress: string): Promise<Application | null> {
   const rows =
     await sql`select * from studio_applications where collection_address = ${collectionAddress} and status = 'approved'`;
+  return rows.length === 1 ? toApplication(rows[0]) : null;
+}
+
+// Metadata adresini ILK kez kaydeder; zaten varsa degistirmez (ayni basvuru icin hep ayni adres doner).
+// Sadece bekleyen basvurular icin calisir.
+export async function setMetadataUriOnce(sql: Sql, id: string, uri: string): Promise<Application | null> {
+  const rows = await sql`
+    update studio_applications set metadata_uri = coalesce(metadata_uri, ${uri})
+    where id = ${id} and status = 'pending'
+    returning *`;
   return rows.length === 1 ? toApplication(rows[0]) : null;
 }
