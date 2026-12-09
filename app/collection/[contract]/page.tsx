@@ -7,6 +7,7 @@ import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { Paper } from "../../../components/shell/Paper";
+import { CollectionImage } from "../../../components/studio/CollectionImage";
 import { MintPanel } from "../../../components/studio/MintPanel";
 import { nftAbi } from "../../../config/abis";
 import { findStockToken, networkConfig } from "../../../config/chains";
@@ -161,13 +162,20 @@ function CollectionView({
                   href={`/nft/${l.nftContract}/${l.tokenId.toString()}`}
                   className="flex items-center gap-3 py-3 hover:bg-black/5"
                 >
-                  <div
-                    className={`flex h-14 w-14 shrink-0 items-center justify-center bg-gradient-to-br text-sm font-semibold text-white ${gradientFor(
-                      l.tokenId
-                    )}`}
-                  >
-                    #{l.tokenId.toString()}
-                  </div>
+                  <CollectionImage
+                    address={l.nftContract}
+                    alt={`${collectionName} #${l.tokenId.toString()}`}
+                    className="h-14 w-14 shrink-0 object-cover"
+                    fallback={
+                      <div
+                        className={`flex h-14 w-14 shrink-0 items-center justify-center bg-gradient-to-br text-sm font-semibold text-white ${gradientFor(
+                          l.tokenId
+                        )}`}
+                      >
+                        #{l.tokenId.toString()}
+                      </div>
+                    }
+                  />
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">

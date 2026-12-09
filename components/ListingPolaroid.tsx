@@ -9,6 +9,7 @@ import { gradientFor, lookFor } from "../lib/look";
 import type { Listing } from "../lib/useActiveListings";
 import { useListingStatus } from "../lib/useListingStatus";
 import { FiatHint } from "./FiatHint";
+import { CollectionImage } from "./studio/CollectionImage";
 
 // Ana sayfadaki polaroid kart: sadece gosterir, tiklayinca NFT detay sayfasi acilir.
 export function ListingPolaroid({
@@ -35,13 +36,20 @@ export function ListingPolaroid({
         href={`/nft/${listing.nftContract}/${listing.tokenId.toString()}`}
         className="block p-3 pb-4"
       >
-        <div
-          className={`flex aspect-square items-center justify-center bg-gradient-to-br text-3xl font-semibold text-white ${gradientFor(
-            listing.tokenId
-          )}`}
-        >
-          #{listing.tokenId.toString()}
-        </div>
+        <CollectionImage
+          address={listing.nftContract}
+          alt={`${name ?? "NFT"} #${listing.tokenId.toString()}`}
+          className="aspect-square w-full object-cover"
+          fallback={
+            <div
+              className={`flex aspect-square items-center justify-center bg-gradient-to-br text-3xl font-semibold text-white ${gradientFor(
+                listing.tokenId
+              )}`}
+            >
+              #{listing.tokenId.toString()}
+            </div>
+          }
+        />
 
         <div className="flex flex-col gap-2 px-1 pt-3 text-sm">
           <div>

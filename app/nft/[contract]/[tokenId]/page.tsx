@@ -10,6 +10,7 @@ import { FiatHint } from "../../../../components/FiatHint";
 import { FeeHint } from "../../../../components/FeeHint";
 import { ListingActions } from "../../../../components/ListingActions";
 import { Paper } from "../../../../components/shell/Paper";
+import { CollectionImage } from "../../../../components/studio/CollectionImage";
 import { nftAbi } from "../../../../config/abis";
 import { findStockToken, networkConfig } from "../../../../config/chains";
 import { formatAmount, shortenAddress } from "../../../../lib/format";
@@ -72,13 +73,20 @@ function NftDetail({
       <div className="grid gap-8 md:grid-cols-2 md:items-start">
         {/* ---------- Buyuk polaroid ---------- */}
         <div className="pin pin-red relative -rotate-1 bg-[#fdfcf8] p-3 pb-6 shadow-[0_10px_22px_rgba(15,35,65,0.35)]">
-          <div
-            className={`flex aspect-square items-center justify-center bg-gradient-to-br text-5xl font-semibold text-white ${gradientFor(
-              tokenId
-            )}`}
-          >
-            #{tokenId.toString()}
-          </div>
+          <CollectionImage
+            address={contract}
+            alt={String(title)}
+            className="aspect-square w-full object-cover"
+            fallback={
+              <div
+                className={`flex aspect-square items-center justify-center bg-gradient-to-br text-5xl font-semibold text-white ${gradientFor(
+                  tokenId
+                )}`}
+              >
+                #{tokenId.toString()}
+              </div>
+            }
+          />
           <p className="font-hand mt-3 px-1 text-3xl leading-tight">{title}</p>
         </div>
 
