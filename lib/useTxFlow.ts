@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { BUILDER_SUFFIX } from "../config/builderCode";
 import { networkConfig } from "../config/chains";
 
 export type TxStatus =
@@ -23,7 +25,20 @@ function isRejection(error: Error): boolean {
 
 // Bir blockchain yazma isleminin tum yasam dongusunu tek yerde yonetir.
 export function useTxFlow() {
-  const write = useWriteContract();
+  const base = useWriteContract();
+
+  // Sitedeki her yazma isleminin sonuna Base Builder Code eklenir (ERC-8021). Tek yerde yapildigi icin
+  // approve, list, buy, cancel, mint ve onay islemlerinin hepsini kapsar.
+  const write = useMemo(
+    () => ({
+      ...base,
+      mutate: ((variables: Parameters<typeof base.mutate>[0], options?: Parameters<typeof base.mutate>[1]) =>
+        base.mutate({ dataSuffix: BUILDER_SUFFIX, ...variables }, options)) as typeof base.mutate,
+      mutateAsync: ((variables: Parameters<typeof base.mutateAsync>[0], options?: Parameters<typeof base.mutateAsync>[1]) =>
+        base.mutateAsync({ dataSuffix: BUILDER_SUFFIX, ...variables }, options)) as typeof base.mutateAsync,
+    }),
+    [base]
+  );
   const receipt = useWaitForTransactionReceipt({ hash: write.data });
 
   let status: TxStatus = "idle";
