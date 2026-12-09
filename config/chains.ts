@@ -71,14 +71,21 @@ const testnet: NetworkConfig = {
 };
 
 // ---------- Mainnet: Base (8453) ----------
-// Marketplace ve gercek hisse tokenlari henuz yok.
-// Adresler SADECE resmi kaynaklardan dogrulandiktan sonra eklenecek.
+// Token adresleri resmi kaynaklardan dogrulandi (base.org/assets, Coinbase tokenized-stocks API ve zincir;
+// scripts/verify-mainnet-tokens.mjs, 9 Aralik 2026). Marketplace ve fabrika deploy sonrasi eklenecek.
 const mainnet: NetworkConfig = {
   env: "mainnet",
   chain: base,
   rpcUrl: process.env.NEXT_PUBLIC_BASE_RPC_URL ?? base.rpcUrls.default.http[0],
   marketplace: null,
-  stockTokens: [],
+  stockTokens: [
+    { symbol: "NVDAc", name: "NVIDIA", address: "0xb20000000000000000000078ee7ce2fE4908108C", decimals: 8 },
+    { symbol: "AAPLc", name: "Apple", address: "0xb200000000000000000000C2e324d24d7eEcd1fb", decimals: 8 },
+    { symbol: "MSFTc", name: "Microsoft", address: "0xB200000000000000000000Ab99cFa739E253872B", decimals: 8 },
+    { symbol: "METAc", name: "Meta", address: "0xb2000000000000000000008bC8786B856E61707C", decimals: 8 },
+    { symbol: "AMZNc", name: "Amazon", address: "0xb200000000000000000000d9192b6B456483C2E8", decimals: 8 },
+    { symbol: "GOOGLc", name: "Alphabet", address: "0xb2000000000000000000002D0BA3164cc74f58B7", decimals: 8 },
+  ],
   demoNft: null,
   studioFactory: null,
 };
