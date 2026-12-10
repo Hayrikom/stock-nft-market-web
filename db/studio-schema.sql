@@ -1,5 +1,5 @@
--- Studio veritabani semasi. Neon konsolundaki SQL Editor'a yapistirip calistirin.
--- Guvenle tekrar calistirilabilir ("if not exists").
+-- Studio veritabani semasi (tam hali). Neon konsolundaki SQL Editor'da komutlari TEK TEK calistirin
+-- (Neon/Vercel sorgu kutusu ayni anda tek komut kabul eder). Hepsi guvenle tekrar calistirilabilir.
 
 create table if not exists studio_applications (
   id uuid primary key default gen_random_uuid(),
@@ -11,6 +11,7 @@ create table if not exists studio_applications (
   mint_price text not null check (mint_price ~ '^[0-9]+(\.[0-9]+)?$'),
   payment_token text not null check (payment_token ~ '^0x[0-9a-f]{40}$'),
   image_url text,
+  metadata_uri text check (metadata_uri is null or metadata_uri ~ '^ipfs://'),
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   reject_reason text check (reject_reason is null or char_length(reject_reason) <= 500),
   collection_address text check (collection_address is null or collection_address ~ '^0x[0-9a-f]{40}$'),
@@ -19,8 +20,9 @@ create table if not exists studio_applications (
   decided_at timestamptz
 );
 
--- Daha once olusturulmus tablolar icin (yaratici beyaninin onay zamani)
+-- Daha once olusturulmus tablolar icin eklenen sutunlar
 alter table studio_applications add column if not exists terms_accepted_at timestamptz;
+alter table studio_applications add column if not exists metadata_uri text;
 
 create index if not exists studio_applications_creator_idx
   on studio_applications (creator, created_at desc);
@@ -36,3 +38,12 @@ create table if not exists studio_nonces (
   nonce text primary key,
   expires_at timestamptz not null
 );
+
+-- Yuklenen gorseller (kim yukledi, ne zaman). Basvuruda sadece kendi yuklediginiz gorsel kullanilabilir.
+create table if not exists studio_uploads (
+  id bigserial primary key,
+  creator text not null check (creator ~ '^0x[0-9a-f]{40}$'),
+  image_url text not null check (image_url ~ '^ipfs://'),
+  created_at timestamptz not null default now()
+);
+create index if not exists studio_uploads_creator_idx on studio_uploads (creator, created_at desc);
