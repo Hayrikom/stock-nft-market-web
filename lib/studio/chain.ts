@@ -4,10 +4,14 @@ import { networkConfig } from "../../config/chains";
 import { studioFactoryAbi } from "../../config/studioAbis";
 import type { Application } from "./repo";
 
+// Sunucu tarafi okumalar (onay islemini zincirden dogrulama). Tarayicidaki RPC anahtari sitenin alan adina
+// kisitli oldugu icin sunucudan gelen istekleri reddeder; bu yuzden sunucunun kendi gizli RPC adresi
+// (SERVER_RPC_URL) varsa o kullanilir. Yoksa sitenin genel RPC adresine dusulur.
 export function getPublicClient() {
+  const serverRpc = process.env.SERVER_RPC_URL?.trim();
   return createPublicClient({
     chain: networkConfig.chain,
-    transport: http(networkConfig.rpcUrl),
+    transport: http(serverRpc || networkConfig.rpcUrl),
   });
 }
 
