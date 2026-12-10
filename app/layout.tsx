@@ -23,8 +23,18 @@ const caveat = Caveat({
   subsets: ["latin"],
 });
 
+// Sitenin kendi adresi (paylasim onizlemesi icin). Her Vercel projesinde NEXT_PUBLIC_SITE_URL ile ayarlanir;
+// yoksa Vercel'in verdigi uretim adresi, o da yoksa yerel adres kullanilir.
+function siteUrl(): URL {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return new URL(explicit);
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercel) return new URL(`https://${vercel}`);
+  return new URL("http://localhost:3000");
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://stock-nft-market-web.vercel.app"),
+  metadataBase: siteUrl(),
   title: "Stoock",
   description: "NFTs priced in tokenized stocks. Mint and trade NFTs with NVDAc, AAPLc and other tokenized stocks on Base.",
   openGraph: {
