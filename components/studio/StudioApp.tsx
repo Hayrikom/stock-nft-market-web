@@ -385,7 +385,13 @@ export function StudioApp() {
               </button>
             </div>
             <div className="mt-3">
-              <ApplicationForm onSubmitted={loadItems} />
+              {networkConfig.studioFactory ? (
+                <ApplicationForm onSubmitted={loadItems} />
+              ) : (
+                <p className="text-sm text-zinc-700">
+                  The Studio is not open on this network yet. Applications open when the collection factory is live.
+                </p>
+              )}
             </div>
           </Paper>
         )}

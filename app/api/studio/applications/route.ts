@@ -4,6 +4,7 @@ import { getSql } from "../../../../lib/studio/db";
 import { errorResponse, jsonResponse, readJsonBody } from "../../../../lib/studio/http";
 import { createApplication, hasUpload, listApplicationsByCreator } from "../../../../lib/studio/repo";
 import { validateApplicationInput } from "../../../../lib/studio/validation";
+import { networkConfig } from "../../../../config/chains";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,8 @@ export async function GET(req: Request) {
 // Yeni basvuru. Yaratici adresi istekten degil, imzayla dogrulanmis oturumdan alinir.
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return errorResponse(403, "Invalid origin.");
+  // Fabrika bu agda henuz kurulmadiysa (or. mainnet acilisindan once) Studio basvuru kabul etmez.
+  if (!networkConfig.studioFactory) return errorResponse(503, "The Studio is not open on this network yet.");
 
   const address = await getSessionAddress(req);
   if (!address) return errorResponse(401, "Sign in required.");

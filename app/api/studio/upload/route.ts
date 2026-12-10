@@ -4,6 +4,7 @@ import { errorResponse, jsonResponse } from "../../../../lib/studio/http";
 import { IMAGE_MAX_BYTES, UPLOADS_PER_HOUR, detectImageType } from "../../../../lib/studio/ipfs";
 import { pinImage } from "../../../../lib/studio/pinata";
 import { countRecentUploads, recordUpload } from "../../../../lib/studio/repo";
+import { networkConfig } from "../../../../config/chains";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +13,8 @@ export const maxDuration = 30;
 // Basvuru gorselini yukler. Giris sart; sayi ve boyut sinirli; tur dosyanin icinden dogrulanir.
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return errorResponse(403, "Invalid origin.");
+  // Fabrika bu agda henuz kurulmadiysa (or. mainnet acilisindan once) Studio basvuru kabul etmez.
+  if (!networkConfig.studioFactory) return errorResponse(503, "The Studio is not open on this network yet.");
 
   const address = await getSessionAddress(req);
   if (!address) return errorResponse(401, "Sign in required.");
