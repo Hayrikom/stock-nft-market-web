@@ -24,8 +24,20 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: "Stock NFT Market",
-  description: "Buy and sell NFTs with tokenized stocks on Base",
+  metadataBase: new URL("https://stock-nft-market-web.vercel.app"),
+  title: "Stoock",
+  description: "NFTs priced in tokenized stocks. Mint and trade NFTs with NVDAc, AAPLc and other tokenized stocks on Base.",
+  openGraph: {
+    title: "Stoock",
+    description: "NFTs priced in tokenized stocks, on Base.",
+    siteName: "Stoock",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Stoock",
+    description: "NFTs priced in tokenized stocks, on Base.",
+  },
 };
 
 export default function RootLayout({
@@ -39,7 +51,7 @@ export default function RootLayout({
         <Providers>
           <div className="flex min-h-screen">
             <aside className="sticky top-0 hidden h-screen w-24 shrink-0 flex-col items-center gap-6 bg-[#0c0d0f] py-4 text-white md:flex">
-              <Logo />
+              <Logo size={80} />
               <NavLinks variant="sidebar" />
             </aside>
 

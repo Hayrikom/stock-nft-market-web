@@ -1,13 +1,11 @@
 import Link from "next/link";
 
-export function Logo() {
+// Stoock logosu: panoya raptiyeyle tutturulmus, sola egik kare kagit (public/stoock-logo.svg).
+export function Logo({ size = 80 }: { size?: number }) {
   return (
-    <Link
-      href="/"
-      aria-label="Stock NFT Market home"
-      className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#1f5fff] font-mono text-lg font-bold text-white"
-    >
-      S
+    <Link href="/" aria-label="Stoock home" className="block shrink-0" style={{ width: size, height: size }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/stoock-logo.svg" alt="Stoock" width={size} height={size} className="h-full w-full" />
     </Link>
   );
 }
