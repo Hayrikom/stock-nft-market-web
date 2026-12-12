@@ -72,12 +72,13 @@ const testnet: NetworkConfig = {
 
 // ---------- Mainnet: Base (8453) ----------
 // Token adresleri resmi kaynaklardan dogrulandi (base.org/assets, Coinbase tokenized-stocks API ve zincir;
-// scripts/verify-mainnet-tokens.mjs, 9 Aralik 2026). Marketplace ve fabrika deploy sonrasi eklenecek.
+// scripts/verify-mainnet-tokens.mjs, 9 Aralik 2026). Marketplace ve fabrika 11-12 Aralik 2026'da deploy edildi;
+// VerifyDeployment.s.sol "All checks passed." verdi.
 const mainnet: NetworkConfig = {
   env: "mainnet",
   chain: base,
   rpcUrl: process.env.NEXT_PUBLIC_BASE_RPC_URL ?? base.rpcUrls.default.http[0],
-  marketplace: null,
+  marketplace: "0x3a452CaBe9bb2D4dC7e27865C5AAe9Fa92631171",
   stockTokens: [
     { symbol: "NVDAc", name: "NVIDIA", address: "0xb20000000000000000000078ee7ce2fE4908108C", decimals: 8 },
     { symbol: "AAPLc", name: "Apple", address: "0xb200000000000000000000C2e324d24d7eEcd1fb", decimals: 8 },
@@ -87,7 +88,7 @@ const mainnet: NetworkConfig = {
     { symbol: "GOOGLc", name: "Alphabet", address: "0xb2000000000000000000002D0BA3164cc74f58B7", decimals: 8 },
   ],
   demoNft: null,
-  studioFactory: null,
+  studioFactory: "0x370B1347D5c22A19aBEf6d1000991c37886E0921",
 };
 
 const EXPECTED_CHAIN_ID: Record<AppEnv, number> = {
