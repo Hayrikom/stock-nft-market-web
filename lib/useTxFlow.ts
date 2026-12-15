@@ -23,6 +23,12 @@ function isRejection(error: Error): boolean {
   return /reject|denied|cancel/i.test(errorText(error)) || /UserRejected/i.test(error.name);
 }
 
+const RECEIPT_TIMEOUT_MS = 3 * 60_000;
+
+function isReceiptTimeout(error: Error): boolean {
+  return /WaitForTransactionReceiptTimeout/i.test(error.name) || /timed out/i.test(errorText(error));
+}
+
 // Bir blockchain yazma isleminin tum yasam dongusunu tek yerde yonetir.
 export function useTxFlow() {
   const base = useWriteContract();
@@ -39,7 +45,8 @@ export function useTxFlow() {
     }),
     [base]
   );
-  const receipt = useWaitForTransactionReceipt({ hash: write.data });
+  // Islem 3 dakika icinde zincirde gorunmezse beklemeyi birak (ornegin cuzdan islemi hic gondermediyse).
+  const receipt = useWaitForTransactionReceipt({ hash: write.data, timeout: RECEIPT_TIMEOUT_MS });
 
   let status: TxStatus = "idle";
   let message = "";
@@ -66,7 +73,9 @@ export function useTxFlow() {
       }
     } else if (receipt.error) {
       status = "failed";
-      message = errorText(receipt.error);
+      message = isReceiptTimeout(receipt.error)
+        ? "Not confirmed after 3 minutes. The transaction may not have been sent. Check your wallet's activity, then try again."
+        : errorText(receipt.error);
     } else {
       status = "submitted";
       message = "Transaction submitted. Waiting for confirmation...";

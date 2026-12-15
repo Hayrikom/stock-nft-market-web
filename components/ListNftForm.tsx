@@ -88,6 +88,13 @@ export function ListNftForm({ nft, tokenId, owner, startOpen = false, onListed }
         functionName: "isApprovedForAll",
         args: [owner, marketplace ?? zeroAddress],
       },
+      {
+        // Pazar yeri sadece yoneticinin onayladigi koleksiyonlarda ilana izin verir.
+        address: marketplace ?? zeroAddress,
+        abi: marketplaceAbi,
+        functionName: "approvedCollection",
+        args: [nft],
+      },
     ],
     query: { enabled: open && marketplace !== null },
   });
@@ -106,7 +113,11 @@ export function ListNftForm({ nft, tokenId, owner, startOpen = false, onListed }
     if (listTx.status === "confirmed") onListedRef.current?.();
   }, [listTx.status]);
 
-  const [approvedAddress, approvedForAll] = approval.data ?? [];
+  const [approvedAddress, approvedForAll, collectionApproval] = approval.data ?? [];
+  const collectionNotApproved =
+    collectionApproval?.status === "success" && collectionApproval.result === false;
+  const collectionApproved =
+    collectionApproval?.status === "success" && collectionApproval.result === true;
   const isApproved =
     marketplace !== null &&
     ((approvedAddress?.status === "success" &&
@@ -140,7 +151,9 @@ export function ListNftForm({ nft, tokenId, owner, startOpen = false, onListed }
           ? "The marketplace is not deployed on this network."
           : !token
             ? "No supported payment token is configured."
-            : null;
+            : collectionNotApproved
+              ? "This collection is not approved for resale on the marketplace yet. Listing will open once it is approved."
+              : null;
 
   function handleApprove() {
     if (blocker || marketplace === null) return;
@@ -155,7 +168,7 @@ export function ListNftForm({ nft, tokenId, owner, startOpen = false, onListed }
 
   function handleList() {
     if (blocker || marketplace === null || !token) return;
-    if (!isApproved || parsedPrice === null) return;
+    if (!isApproved || !collectionApproved || parsedPrice === null) return;
     listTx.write.mutate({
       address: marketplace,
       abi: marketplaceAbi,
@@ -241,6 +254,7 @@ export function ListNftForm({ nft, tokenId, owner, startOpen = false, onListed }
           disabled={
             blocker !== null ||
             !isApproved ||
+            !collectionApproved ||
             parsedPrice === null ||
             isBusy(listTx.status) ||
             listed
