@@ -120,9 +120,6 @@ export function TopCollections() {
   return (
     <Paper pin="blue" className="rotate-1">
       <h2 className="font-mono text-lg font-bold">Top Collections</h2>
-      <p className="font-hand text-xl leading-none text-zinc-700">
-        ranked by items for sale
-      </p>
 
       {mounted && marketplace ? (
         <CollectionsContent marketplace={marketplace} />

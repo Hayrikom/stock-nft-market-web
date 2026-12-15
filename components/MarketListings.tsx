@@ -5,8 +5,13 @@ import type { Address } from "viem";
 import { useReadContract } from "wagmi";
 import { marketplaceAbi } from "../config/abis";
 import { networkConfig } from "../config/chains";
+import { findStockToken } from "../config/chains";
 import { useActiveListings } from "../lib/useActiveListings";
-import { ListingPolaroid } from "./ListingPolaroid";
+import type { Listing } from "../lib/useActiveListings";
+import { useAvailableListings } from "../lib/useAvailableListings";
+import { quoteFor, useTokenPrices } from "../lib/useTokenPrices";
+import type { PricesResponse } from "../lib/useTokenPrices";
+import { CollectionCard } from "./CollectionCard";
 import { Paper } from "./shell/Paper";
 
 // Sunucuda false, tarayicida true (cuzdan bilgisi sadece tarayicida bilinir).
@@ -53,8 +58,48 @@ export function MarketplaceNote() {
   );
 }
 
+// Bir koleksiyonun taban fiyati: gecerli ilanlar arasinda en ucuzu. Farkli tokenlar dolar
+// referans degeriyle kiyaslanir; referans yoksa ayni tokendaki en dusuk fiyat kullanilir.
+function usdOf(listing: Listing, prices: PricesResponse | undefined): number | null {
+  const token = findStockToken(listing.paymentToken);
+  if (!token) return null;
+  return quoteFor(prices, token, listing.price)?.usd ?? null;
+}
+
+function cheaper(a: Listing, b: Listing, prices: PricesResponse | undefined): Listing {
+  if (a.paymentToken.toLowerCase() === b.paymentToken.toLowerCase()) {
+    return b.price < a.price ? b : a;
+  }
+  const ua = usdOf(a, prices);
+  const ub = usdOf(b, prices);
+  if (ua !== null && ub !== null) return ub < ua ? b : a;
+  return a;
+}
+
+type CollectionFloor = { collection: Address; floor: Listing; newest: bigint };
+
+function groupByCollection(listings: Listing[], prices: PricesResponse | undefined): CollectionFloor[] {
+  const map = new Map<string, CollectionFloor>();
+  for (const l of listings) {
+    const key = l.nftContract.toLowerCase();
+    const current = map.get(key);
+    if (!current) {
+      map.set(key, { collection: l.nftContract, floor: l, newest: l.id });
+    } else {
+      current.floor = cheaper(current.floor, l, prices);
+      if (l.id > current.newest) current.newest = l.id;
+    }
+  }
+  // En son ilan verilen koleksiyon en ustte
+  return Array.from(map.values()).sort((a, b) => (a.newest < b.newest ? 1 : a.newest > b.newest ? -1 : 0));
+}
+
 function ListingsContent({ marketplace }: { marketplace: Address }) {
   const { listings, loading } = useActiveListings(marketplace);
+  const { available, checking } = useAvailableListings(listings, marketplace);
+  const prices = useTokenPrices();
+  const collections = groupByCollection(available, prices.data);
+  const busy = loading || checking;
 
   const paused = useReadContract({
     address: marketplace,
@@ -71,20 +116,21 @@ function ListingsContent({ marketplace }: { marketplace: Address }) {
         </p>
       )}
 
-      {loading && <p className="text-sm text-white/90">Loading...</p>}
+      {busy && <p className="text-sm text-white/90">Loading...</p>}
 
-      {!loading && listings.length === 0 && (
+      {!busy && collections.length === 0 && (
         <Paper className="max-w-md rotate-1">
           <p className="text-sm text-zinc-700">No active listings yet.</p>
         </Paper>
       )}
 
-      <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-        {listings.map((listing) => (
-          <ListingPolaroid
-            key={listing.id.toString()}
-            listing={listing}
-            marketplace={marketplace}
+      <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {collections.map((c, index) => (
+          <CollectionCard
+            key={c.collection.toLowerCase()}
+            collection={c.collection}
+            floor={c.floor}
+            index={index}
           />
         ))}
       </ul>
@@ -92,7 +138,7 @@ function ListingsContent({ marketplace }: { marketplace: Address }) {
   );
 }
 
-// Polaroid ilan izgarasi.
+// Koleksiyon kartlari izgarasi (her kartta koleksiyon adi ve taban fiyat).
 export function MarketListings() {
   const mounted = useMounted();
   if (!mounted) return null;

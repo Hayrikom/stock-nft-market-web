@@ -23,7 +23,6 @@ export function LaunchesNote() {
   return (
     <Paper pin="red" className="-rotate-1">
       <h2 className="font-mono text-lg font-bold">Launches</h2>
-      <p className="font-hand text-xl leading-none text-zinc-700">new collections you can mint</p>
       <ul className="mt-2 divide-y divide-zinc-500/30">
         {collections.data.map((c) => {
           const token = findStockToken(c.paymentToken);

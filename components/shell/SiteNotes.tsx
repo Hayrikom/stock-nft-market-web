@@ -1,5 +1,6 @@
 import { APP_ENV, networkConfig } from "../../config/chains";
-import { MAINNET_SITE_URL } from "../../config/links";
+import { MAINNET_SITE_URL, X_URL } from "../../config/links";
+import { XIcon } from "./icons";
 
 // Uygunluk bildiriminin son kontrol tarihi. Resmi kaynaklar (Base stocks sayfasi ve
 // token prospektusleri) yeniden kontrol edildiginde bu tarihi guncelleyin.
@@ -13,8 +14,8 @@ export function SiteNotes() {
   const explorer = networkConfig.chain.blockExplorers?.default.url;
 
   return (
-    <footer className="mx-auto mt-16 max-w-5xl border-t border-black/25 pt-4 text-[11px] leading-snug text-slate-900">
-      <div className="flex flex-col gap-1.5 md:max-w-3xl">
+    <footer className="mx-auto mt-16 flex max-w-5xl items-end gap-6 border-t border-black/25 pt-4 text-[11px] leading-snug text-slate-900">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:max-w-3xl">
         {APP_ENV !== "mainnet" && (
           <p>
             <b>Testnet.</b> Tokens and NFTs on this network have no real value.
@@ -70,6 +71,18 @@ export function SiteNotes() {
           </p>
         )}
       </div>
+
+      {/* Sag alt kose: sadece X logosu */}
+      <a
+        href={X_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Stoock on X"
+        title="Stoock on X"
+        className="ml-auto shrink-0 text-[#0c0d0f] transition-transform hover:scale-110"
+      >
+        <XIcon className="h-6 w-6" />
+      </a>
     </footer>
   );
 }
