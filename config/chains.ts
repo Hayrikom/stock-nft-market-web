@@ -10,6 +10,9 @@ export type StockTokenConfig = {
   decimals: number;
   // Sadece test tokenlari icin: dolar karsiligini hesaplarken fiyatina bakilacak gercek token
   priceReference?: { address: Address; symbol: string };
+  // Kare simge (public/ altinda). Mainnet'te ihracci Coinbase'in resmi simgesi:
+  // scripts/fetch-token-icons.mjs ile indirilir.
+  icon?: string;
 };
 
 export type NetworkConfig = {
@@ -80,12 +83,12 @@ const mainnet: NetworkConfig = {
   rpcUrl: process.env.NEXT_PUBLIC_BASE_RPC_URL ?? base.rpcUrls.default.http[0],
   marketplace: "0x3a452CaBe9bb2D4dC7e27865C5AAe9Fa92631171",
   stockTokens: [
-    { symbol: "NVDAc", name: "NVIDIA", address: "0xb20000000000000000000078ee7ce2fE4908108C", decimals: 8 },
-    { symbol: "AAPLc", name: "Apple", address: "0xb200000000000000000000C2e324d24d7eEcd1fb", decimals: 8 },
-    { symbol: "MSFTc", name: "Microsoft", address: "0xB200000000000000000000Ab99cFa739E253872B", decimals: 8 },
-    { symbol: "METAc", name: "Meta", address: "0xb2000000000000000000008bC8786B856E61707C", decimals: 8 },
-    { symbol: "AMZNc", name: "Amazon", address: "0xb200000000000000000000d9192b6B456483C2E8", decimals: 8 },
-    { symbol: "GOOGLc", name: "Alphabet", address: "0xb2000000000000000000002D0BA3164cc74f58B7", decimals: 8 },
+    { symbol: "NVDAc", name: "NVIDIA", address: "0xb20000000000000000000078ee7ce2fE4908108C", decimals: 8, icon: "/tokens/NVDAc.png" },
+    { symbol: "AAPLc", name: "Apple", address: "0xb200000000000000000000C2e324d24d7eEcd1fb", decimals: 8, icon: "/tokens/AAPLc.png" },
+    { symbol: "MSFTc", name: "Microsoft", address: "0xB200000000000000000000Ab99cFa739E253872B", decimals: 8, icon: "/tokens/MSFTc.png" },
+    { symbol: "METAc", name: "Meta", address: "0xb2000000000000000000008bC8786B856E61707C", decimals: 8, icon: "/tokens/METAc.png" },
+    { symbol: "AMZNc", name: "Amazon", address: "0xb200000000000000000000d9192b6B456483C2E8", decimals: 8, icon: "/tokens/AMZNc.png" },
+    { symbol: "GOOGLc", name: "Alphabet", address: "0xb2000000000000000000002D0BA3164cc74f58B7", decimals: 8, icon: "/tokens/GOOGLc.png" },
   ],
   demoNft: null,
   studioFactory: "0x370B1347D5c22A19aBEf6d1000991c37886E0921",
