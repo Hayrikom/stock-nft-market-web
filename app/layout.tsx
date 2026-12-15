@@ -3,6 +3,7 @@ import { Caveat, Geist, Space_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Logo } from "../components/shell/Logo";
+import { MainnetBanner } from "../components/shell/MainnetBanner";
 import { NavLinks } from "../components/shell/NavLinks";
 import { SiteNotes } from "../components/shell/SiteNotes";
 import { TopBar } from "../components/shell/TopBar";
@@ -66,6 +67,7 @@ export default function RootLayout({
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col">
+              <MainnetBanner />
               <TopBar />
               <main className="board flex-1 overflow-x-clip p-4 pb-24 sm:p-8 md:pb-8">
                 {children}

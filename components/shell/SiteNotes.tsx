@@ -1,4 +1,5 @@
 import { APP_ENV, networkConfig } from "../../config/chains";
+import { MAINNET_SITE_URL } from "../../config/links";
 
 // Uygunluk bildiriminin son kontrol tarihi. Resmi kaynaklar (Base stocks sayfasi ve
 // token prospektusleri) yeniden kontrol edildiginde bu tarihi guncelleyin.
@@ -17,6 +18,11 @@ export function SiteNotes() {
         {APP_ENV !== "mainnet" && (
           <p>
             <b>Testnet.</b> Tokens and NFTs on this network have no real value.
+            The live marketplace runs on Base mainnet at{" "}
+            <a href={MAINNET_SITE_URL} className="underline hover:text-black">
+              {new URL(MAINNET_SITE_URL).host}
+            </a>
+            .
           </p>
         )}
         <p>
