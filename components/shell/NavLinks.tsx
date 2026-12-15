@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GridIcon, PencilIcon, UserIcon } from "./icons";
+import { GridIcon, PencilIcon, SwapIcon, UserIcon } from "./icons";
 
 const items = [
   { href: "/profile", label: "Profile", Icon: UserIcon },
   { href: "/", label: "Marketplace", Icon: GridIcon },
   { href: "/studio", label: "Studio", Icon: PencilIcon },
+  { href: "/swap", label: "Swap", Icon: SwapIcon },
 ] as const;
 
 export function NavLinks({ variant }: { variant: "sidebar" | "bottom" }) {

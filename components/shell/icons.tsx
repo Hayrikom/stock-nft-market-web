@@ -48,3 +48,14 @@ export function XIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function SwapIcon({ className }: IconProps) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M4 8h13" />
+      <path d="M14 4l4 4-4 4" />
+      <path d="M20 16H7" />
+      <path d="M10 12l-4 4 4 4" />
+    </svg>
+  );
+}
