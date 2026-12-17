@@ -7,7 +7,8 @@ import { networkConfig } from "../../config/chains";
 import { apiGet, apiPost } from "../../lib/studio/client";
 import { IMAGE_MAX_BYTES, ipfsToHttp } from "../../lib/studio/ipfs";
 import { MAX_SUPPLY, MIN_SUPPLY } from "../../lib/studio/config";
-import type { Application } from "../../lib/studio/repo";
+import type { Application, CollectionKind } from "../../lib/studio/repo";
+import { MAX_MINT_DAYS, MIN_MINT_DAYS } from "../../lib/studio/validation";
 import { Paper } from "../shell/Paper";
 import { useStudioAuth } from "./useStudioAuth";
 
@@ -43,6 +44,11 @@ function StatusChip({ status }: { status: Application["status"] }) {
 
 function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
   const tokens = networkConfig.stockTokens;
+  const dropsOpen = networkConfig.dropFactory !== null;
+  const [kind, setKind] = useState<CollectionKind>("edition");
+  const [baseUri, setBaseUri] = useState("");
+  const [mintDays, setMintDays] = useState("7");
+  const [acceptedHosting, setAcceptedHosting] = useState(false);
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
   const [description, setDescription] = useState("");
@@ -108,6 +114,10 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
       paymentToken,
       acceptedTerms: accepted,
       imageUrl,
+      kind,
+      ...(kind === "drop"
+        ? { baseUri: baseUri.trim(), mintDays: Number(mintDays), acceptedHosting }
+        : {}),
     });
     setBusy(false);
     if (!result.ok) {
@@ -122,6 +132,8 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
     setPreview(null);
     setFileName(null);
     setAccepted(false);
+    setBaseUri("");
+    setAcceptedHosting(false);
     setDone(true);
     onSubmitted();
   }
@@ -136,6 +148,39 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {dropsOpen && (
+        <fieldset className="flex flex-col gap-2 text-sm">
+          <legend className="mb-1 font-medium">Collection type</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                { value: "edition", title: "Single image", note: "Every NFT shares one image." },
+                { value: "drop", title: "Unique NFTs", note: "Each NFT has its own image, revealed after the mint." },
+              ] as const
+            ).map((option) => (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer flex-col gap-0.5 rounded-lg border-2 px-3 py-2 ${
+                  kind === option.value ? "border-zinc-900 bg-white" : "border-zinc-400 bg-white/40"
+                }`}
+              >
+                <span className="flex items-center gap-2 font-semibold">
+                  <input
+                    type="radio"
+                    name="kind"
+                    value={option.value}
+                    checked={kind === option.value}
+                    onChange={() => setKind(option.value)}
+                  />
+                  {option.title}
+                </span>
+                <span className="text-xs text-zinc-600">{option.note}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Collection name</span>
@@ -178,8 +223,52 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
         <input className={inputClass} inputMode="decimal" value={mintPrice} onChange={(e) => setMintPrice(e.target.value.trim())} placeholder="0.05" />
       </label>
 
+      {kind === "drop" && (
+        <div className="flex flex-col gap-4 rounded-lg border border-zinc-400 bg-white/40 p-3">
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">IPFS folder address</span>
+            <input
+              className={`${inputClass} font-mono`}
+              value={baseUri}
+              maxLength={300}
+              spellCheck={false}
+              onChange={(e) => setBaseUri(e.target.value.trim())}
+              placeholder="ipfs://bafy.../"
+            />
+            <span className="text-xs text-zinc-600">
+              The folder must contain one metadata file per NFT, named <code>1.json</code>,{" "}
+              <code>2.json</code> ... up to the supply. Each file has a name and an <code>image</code>{" "}
+              (ipfs:// or https://). The address must end with a slash. It cannot be changed after approval.
+            </span>
+          </label>
+
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">
+              Mint duration in days ({MIN_MINT_DAYS} to {MAX_MINT_DAYS})
+            </span>
+            <input
+              className={`${inputClass} max-w-[10rem]`}
+              inputMode="numeric"
+              value={mintDays}
+              onChange={(e) => setMintDays(e.target.value.replace(/[^0-9]/g, ""))}
+            />
+            <span className="text-xs text-zinc-600">
+              Starts when your collection is approved. Images are revealed after the collection sells out or the
+              mint ends, whichever comes first. You reveal them yourself from the collection page.
+            </span>
+          </label>
+
+          <label className="flex items-start gap-2 text-xs text-zinc-700">
+            <input type="checkbox" className="mt-0.5" checked={acceptedHosting} onChange={(e) => setAcceptedHosting(e.target.checked)} />
+            <span>
+              I will keep this folder pinned on IPFS permanently. If it is removed, the NFTs lose their images.
+            </span>
+          </label>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2 text-sm">
-        <span className="font-medium">Collection image</span>
+        <span className="font-medium">{kind === "drop" ? "Hidden image (shown until reveal)" : "Collection image"}</span>
         <div className="flex flex-wrap items-center gap-3">
           {/* Tarayicinin kendi "Dosya Sec" dugmesi tarayici diliyle gelir; bu yuzden kendi dugmemizi kullaniyoruz. */}
           <label className="cursor-pointer rounded-lg border-2 border-zinc-900 bg-white px-4 py-2 text-sm font-semibold shadow-[2px_2px_0_#18181b] hover:bg-zinc-100 focus-within:ring-2 focus-within:ring-blue-600 focus-within:ring-offset-2">
@@ -200,7 +289,12 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
           </label>
           <span className="min-w-0 truncate text-xs text-zinc-700">{fileName ?? "No file chosen"}</span>
         </div>
-        <p className="text-xs text-zinc-600">PNG, JPG or GIF, up to 2 MB. Every NFT in the collection uses this image.</p>
+        <p className="text-xs text-zinc-600">
+          PNG, JPG or GIF, up to 2 MB.{" "}
+          {kind === "drop"
+            ? "Every NFT shows this image until the reveal. It is also the collection's cover image."
+            : "Every NFT in the collection uses this image."}
+        </p>
         {preview && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="Preview" className="h-32 w-32 border border-zinc-400 object-cover" />
@@ -232,7 +326,10 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
         </p>
       )}
 
-      <button className={`${primaryButton} self-start`} disabled={busy || !accepted || uploading || !imageUrl}>
+      <button
+        className={`${primaryButton} self-start`}
+        disabled={busy || !accepted || uploading || !imageUrl || (kind === "drop" && (!acceptedHosting || baseUri === ""))}
+      >
         {busy ? "Sending..." : "Submit application"}
       </button>
     </form>
@@ -269,7 +366,9 @@ function MyApplications({ items, loading }: { items: Application[]; loading: boo
                 <StatusChip status={a.status} />
               </div>
               <p className="text-xs text-zinc-600">
-                {a.supply.toLocaleString("en-US")} items, {a.mintPrice} {tokenSymbol(a.paymentToken)} each
+                {a.kind === "drop" ? "Unique NFTs" : "Single image"} · {a.supply.toLocaleString("en-US")} items,{" "}
+                {a.mintPrice} {tokenSymbol(a.paymentToken)} each
+                {a.kind === "drop" && a.mintDays ? ` · ${a.mintDays}-day mint` : ""}
               </p>
               <p className="text-xs text-zinc-600">
                 Sent {new Date(a.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
@@ -340,7 +439,11 @@ export function StudioApp() {
           </p>
           <ul className="mt-3 list-disc pl-5 text-xs text-zinc-700 sm:text-sm">
             <li>Between {MIN_SUPPLY} and {MAX_SUPPLY.toLocaleString("en-US")} items per collection.</li>
-            <li>One image for every item (edition). More formats come later.</li>
+            <li>
+              {networkConfig.dropFactory
+                ? "Single image (every item shares one image) or unique NFTs (each item has its own image, revealed after the mint)."
+                : "One image for every item (edition). More formats come later."}
+            </li>
             <li>Supply, price and payment token are fixed after approval.</li>
           </ul>
           {signedIn && session?.isAdmin && (

@@ -7,7 +7,7 @@ import type { Address } from "viem";
 import { useChains, useConfig, useConnection, useReadContract } from "wagmi";
 import { simulateContract } from "wagmi/actions";
 import { EXPECTED_CHAIN, findStockToken, isExpectedChain, networkConfig } from "../../config/chains";
-import { studioCollectionAbi, studioFactoryAbi } from "../../config/studioAbis";
+import { dropCollectionAbi, dropFactoryAbi, studioCollectionAbi, studioFactoryAbi } from "../../config/studioAbis";
 import { formatAmount, shortenAddress } from "../../lib/format";
 import { useTxFlow } from "../../lib/useTxFlow";
 import { FiatHint } from "../FiatHint";
@@ -34,6 +34,8 @@ function mintErrorText(error: unknown): string {
           return "Too many items in one transaction.";
         case "ZeroQuantity":
           return "Choose at least 1 item.";
+        case "MintEnded":
+          return "Minting has ended for this collection.";
       }
     }
   }
@@ -46,6 +48,7 @@ export function MintPanel({ contract }: { contract: Address }) {
   const connection = useConnection();
   const [targetChain] = useChains();
   const factory = networkConfig.studioFactory;
+  const dropFactory = networkConfig.dropFactory;
 
   const isStudio = useReadContract({
     address: factory ?? undefined,
@@ -54,7 +57,29 @@ export function MintPanel({ contract }: { contract: Address }) {
     args: [contract],
     query: { enabled: factory !== null },
   });
-  const enabled = isStudio.data === true;
+  const isDropRead = useReadContract({
+    address: dropFactory ?? undefined,
+    abi: dropFactoryAbi,
+    functionName: "isCollection",
+    args: [contract],
+    query: { enabled: dropFactory !== null },
+  });
+  const isDrop = isDropRead.data === true;
+  const enabled = isStudio.data === true || isDrop;
+  // Drop koleksiyonlarinda mint bitis zamani
+  const mintEnd = useReadContract({
+    address: contract,
+    abi: dropCollectionAbi,
+    functionName: "mintEnd",
+    query: { enabled: isDrop },
+  });
+  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    if (!isDrop) return;
+    const t = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 30_000);
+    return () => clearInterval(t);
+  }, [isDrop]);
+  const mintEnded = isDrop && mintEnd.data !== undefined && BigInt(nowSec) >= mintEnd.data;
 
   const read = { address: contract, abi: studioCollectionAbi, query: { enabled, refetchInterval: 15_000 } } as const;
   const name = useReadContract({ ...read, functionName: "name" });
@@ -145,6 +170,8 @@ export function MintPanel({ contract }: { contract: Address }) {
         ? `Wrong network. Switch to ${EXPECTED_CHAIN.name} first.`
         : paused
           ? "Minting is paused for this collection."
+          : mintEnded
+            ? "Minting has ended for this collection."
           : soldOut
             ? "Sold out."
             : !token
@@ -234,8 +261,23 @@ export function MintPanel({ contract }: { contract: Address }) {
         )}
       </div>
 
+      {isDrop && mintEnd.data !== undefined && !soldOut && !mintEnded && (
+        <p className="mt-2 text-xs text-zinc-600">
+          Mint ends{" "}
+          {new Date(Number(mintEnd.data) * 1000).toLocaleString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+          . Each NFT gets its own image at the reveal.
+        </p>
+      )}
       {paused ? (
         <p className="mt-3 text-sm font-medium text-amber-800">Minting is paused for this collection.</p>
+      ) : mintEnded ? (
+        <p className="mt-3 text-sm font-medium">Minting has ended.</p>
       ) : soldOut ? (
         <p className="mt-3 text-sm font-medium">Sold out.</p>
       ) : (

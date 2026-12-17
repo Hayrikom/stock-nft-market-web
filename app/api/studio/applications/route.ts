@@ -34,6 +34,9 @@ export async function POST(req: Request) {
 
   const result = validateApplicationInput(body);
   if (!result.ok) return jsonResponse({ error: "Invalid application.", details: result.errors }, 400);
+  if (result.value.kind === "drop" && !networkConfig.dropFactory) {
+    return errorResponse(503, "Unique-NFT collections are not open on this network yet.");
+  }
 
   try {
     // Gorsel, bu cuzdanin Studio uzerinden yukledigi bir gorsel olmali (baskasinin ya da rastgele bir adres olmasin)

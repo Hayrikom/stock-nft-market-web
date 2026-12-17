@@ -23,6 +23,7 @@ create table if not exists studio_applications (
 -- Daha once olusturulmus tablolar icin eklenen sutunlar
 alter table studio_applications add column if not exists terms_accepted_at timestamptz;
 alter table studio_applications add column if not exists metadata_uri text;
+-- Drop koleksiyonlari (her NFT'si farkli): db/studio-drops.sql
 
 create index if not exists studio_applications_creator_idx
   on studio_applications (creator, created_at desc);

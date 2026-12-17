@@ -3,7 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Address } from "viem";
 
-export type CollectionInfo = { name: string; description: string; imageUrl: string | null };
+export type CollectionInfo = {
+  name: string;
+  description: string;
+  imageUrl: string | null;
+  kind: "edition" | "drop";
+};
 
 // Onaylanmis bir Studio koleksiyonunun gorsel ve aciklamasi (sunucudan). Yoksa null.
 export function useCollectionInfo(address: Address | undefined) {
@@ -21,6 +26,7 @@ export function useCollectionInfo(address: Address | undefined) {
           name: String(json.name ?? ""),
           description: String(json.description ?? ""),
           imageUrl: typeof json.imageUrl === "string" ? json.imageUrl : null,
+          kind: json.kind === "drop" ? "drop" : "edition",
         };
       } catch {
         return null;

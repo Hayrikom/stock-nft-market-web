@@ -22,7 +22,8 @@ export type NetworkConfig = {
   marketplace: Address | null;
   stockTokens: StockTokenConfig[];
   demoNft: Address | null; // sadece testnet: MockNFT
-  studioFactory: Address | null; // Studio koleksiyon fabrikasi
+  studioFactory: Address | null; // Studio koleksiyon fabrikasi (tek gorselli koleksiyonlar)
+  dropFactory: Address | null; // Studio drop fabrikasi (her NFT'si farkli, acilisli koleksiyonlar)
 };
 
 // ---------- Testnet: Base Sepolia (84532) ----------
@@ -71,6 +72,8 @@ const testnet: NetworkConfig = {
   ],
   demoNft: "0x833E0e1eA6861EE38f44D985cb18683c4E3fe94E",
   studioFactory: "0xa571F2832D2f0e0864F36dCC386c07160f3B4ce0",
+  // DropFactory, 17 Aralik 2026; VerifyDropFactory.s.sol "All checks passed."
+  dropFactory: "0x5A87561acae3a429D47B5008DDC60C518Fd87738",
 };
 
 // ---------- Mainnet: Base (8453) ----------
@@ -92,6 +95,7 @@ const mainnet: NetworkConfig = {
   ],
   demoNft: null,
   studioFactory: "0x370B1347D5c22A19aBEf6d1000991c37886E0921",
+  dropFactory: null, // testnet denemesinden sonra kurulacak
 };
 
 const EXPECTED_CHAIN_ID: Record<AppEnv, number> = {

@@ -1,5 +1,5 @@
 import { getSessionAddress, isAdminAddress, isSameOrigin } from "../../../../../../../lib/studio/auth";
-import { getPublicClient, verifyCreationTx } from "../../../../../../../lib/studio/chain";
+import { getPublicClient, verifyCreationTx, verifyDropCreationTx } from "../../../../../../../lib/studio/chain";
 import { getSql } from "../../../../../../../lib/studio/db";
 import { errorResponse, jsonResponse, readJsonBody } from "../../../../../../../lib/studio/http";
 import { getApplication, markApproved } from "../../../../../../../lib/studio/repo";
@@ -26,16 +26,20 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const txHash = body && typeof body.txHash === "string" ? body.txHash : "";
   if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) return errorResponse(400, "Invalid transaction hash.");
 
-  const factory = networkConfig.studioFactory;
-  if (!factory) return errorResponse(503, "The Studio factory is not deployed on this network.");
-
   try {
     const sql = getSql();
     const application = await getApplication(sql, id);
     if (!application) return errorResponse(404, "Application not found.");
     if (application.status !== "pending") return errorResponse(409, "Application is not pending.");
 
-    const check = await verifyCreationTx(getPublicClient(), application, txHash, factory);
+    // Basvurunun turune gore dogru fabrika ve dogru olay kontrol edilir.
+    const isDrop = application.kind === "drop";
+    const factory = isDrop ? networkConfig.dropFactory : networkConfig.studioFactory;
+    if (!factory) return errorResponse(503, "The Studio factory is not deployed on this network.");
+
+    const check = isDrop
+      ? await verifyDropCreationTx(getPublicClient(), application, txHash, factory)
+      : await verifyCreationTx(getPublicClient(), application, txHash, factory);
     if (!check.ok) return errorResponse(check.status, check.error);
 
     try {

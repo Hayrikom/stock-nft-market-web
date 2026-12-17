@@ -45,3 +45,33 @@ export function ipfsToHttp(uri: string | null | undefined): string | null {
   const base = configured && /^https:\/\/[a-z0-9.-]+$/i.test(configured) ? configured : "https://ipfs.io";
   return `${base}/ipfs/${cidOf(uri)}`;
 }
+
+// ---------- Drop klasorleri (yaraticinin kendi IPFS klasoru) ----------
+
+const CID = "(?:b[a-z2-7]{50,120}|Qm[1-9A-HJ-NP-Za-km-z]{44})";
+// ipfs://<cid>/ ya da ipfs://<cid>/alt/klasor/  ("/" ile biter)
+const IPFS_FOLDER = new RegExp(`^ipfs://${CID}(?:/[A-Za-z0-9._-]+)*/$`);
+// ipfs://<cid>/yol/dosya.json gibi, klasor icindeki bir dosya
+const IPFS_PATH = new RegExp(`^ipfs://${CID}(?:/[A-Za-z0-9._%-]+)*$`);
+
+// "." ve ".." gibi yol parcalari kabul edilmez.
+const DOT_SEGMENT = /\/\.{1,2}(?:\/|$)/;
+
+export function isIpfsFolderUri(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 300 && IPFS_FOLDER.test(value) && !DOT_SEGMENT.test(value);
+}
+
+// Yaraticinin klasoru bizim (Pinata) gecidimizde olmayabilir; bu yuzden herkese acik bir gecit kullanilir.
+function publicGateway(): string {
+  const configured = process.env.NEXT_PUBLIC_PUBLIC_IPFS_GATEWAY?.trim().replace(/\/+$/, "");
+  return configured && /^https:\/\/[a-z0-9.-]+$/i.test(configured) ? configured : "https://ipfs.io";
+}
+
+// Metadata ya da gorsel adresini tarayicida acilabilir bir https adresine cevirir.
+// ipfs://<cid>/yol ve https:// adresleri kabul edilir; digerleri (data:, http:, javascript: ...) reddedilir.
+export function anyUriToHttp(uri: string | null | undefined): string | null {
+  if (!uri || uri.length > 500) return null;
+  if (IPFS_PATH.test(uri) && !DOT_SEGMENT.test(uri)) return `${publicGateway()}/ipfs/${uri.slice("ipfs://".length)}`;
+  if (/^https:\/\/[^\s"'<>]+$/i.test(uri)) return uri;
+  return null;
+}

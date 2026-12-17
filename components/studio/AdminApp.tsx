@@ -6,8 +6,9 @@ import { parseUnits } from "viem";
 import type { Address } from "viem";
 import { useChains, useReadContract } from "wagmi";
 import { EXPECTED_CHAIN, isExpectedChain, networkConfig } from "../../config/chains";
-import { marketplaceAdminAbi, studioFactoryAbi } from "../../config/studioAbis";
-import { ipfsToHttp } from "../../lib/studio/ipfs";
+import { dropFactoryAbi, marketplaceAdminAbi, studioFactoryAbi } from "../../config/studioAbis";
+import { anyUriToHttp, ipfsToHttp } from "../../lib/studio/ipfs";
+import { useTokenMetadata } from "../../lib/studio/tokenMetadata";
 import { apiGet, apiPost } from "../../lib/studio/client";
 import type { Application } from "../../lib/studio/repo";
 import { useTxFlow } from "../../lib/useTxFlow";
@@ -47,6 +48,75 @@ function AddressLink({ address }: { address: string }) {
   );
 }
 
+// ---------- Drop basvurusu: klasorden ornek NFT'ler ----------
+
+function SampleItem({ baseUri, id, onResult }: { baseUri: string; id: number; onResult: (id: number, ok: boolean) => void }) {
+  const meta = useTokenMetadata(`${baseUri}${id}.json`);
+  const ok = meta.isSuccess && meta.data.image !== null;
+  const failed = meta.isError || (meta.isSuccess && meta.data.image === null);
+  useEffect(() => {
+    if (ok) onResult(id, true);
+    else if (failed) onResult(id, false);
+  }, [ok, failed, id, onResult]);
+
+  return (
+    <li className="flex w-28 flex-col gap-1 text-[11px]">
+      {meta.isLoading ? (
+        <div className="flex h-28 w-28 items-center justify-center border border-zinc-400 bg-black/5 text-zinc-600">Loading...</div>
+      ) : ok ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={meta.data.image ?? ""} alt={`#${id}`} className="h-28 w-28 border border-zinc-400 object-cover" />
+      ) : (
+        <div className="flex h-28 w-28 items-center justify-center border border-red-400 bg-red-50 p-1 text-center text-red-800">
+          {meta.isError ? (meta.error as Error).message : "No image in file"}
+        </div>
+      )}
+      <span className="truncate font-mono">
+        {id}.json{meta.data?.name ? ` · ${meta.data.name}` : ""}
+      </span>
+    </li>
+  );
+}
+
+// Klasorden ilk, ortadaki ve son NFT'nin metadata'si okunur. Hepsi gorsel icermeden onay verilemez.
+function DropSamples({ baseUri, supply, onReady }: { baseUri: string; supply: number; onReady: (ok: boolean) => void }) {
+  const ids = Array.from(new Set([1, Math.ceil(supply / 2), supply]));
+  const [results, setResults] = useState<Record<number, boolean>>({});
+  const onResult = useCallback((id: number, ok: boolean) => {
+    setResults((prev) => (prev[id] === ok ? prev : { ...prev, [id]: ok }));
+  }, []);
+  const allOk = ids.every((id) => results[id] === true);
+  useEffect(() => {
+    onReady(allOk);
+  }, [allOk, onReady]);
+
+  const folderHttp = anyUriToHttp(baseUri.replace(/\/$/, ""));
+  return (
+    <div className="flex flex-col gap-2 rounded bg-black/5 p-2 text-xs">
+      <p>
+        Folder:{" "}
+        {folderHttp ? (
+          <a href={folderHttp} target="_blank" rel="noopener noreferrer" className="break-all font-mono underline">
+            {baseUri}
+          </a>
+        ) : (
+          <span className="break-all font-mono">{baseUri}</span>
+        )}
+      </p>
+      <ul className="flex flex-wrap gap-3">
+        {ids.map((id) => (
+          <SampleItem key={id} baseUri={baseUri} id={id} onResult={onResult} />
+        ))}
+      </ul>
+      <p className={allOk ? "text-emerald-700" : "text-amber-800"}>
+        {allOk
+          ? "Samples loaded. Check that the images look right and belong to this creator."
+          : "Approval is enabled once the first, middle and last files load with an image. Public IPFS gateways can be slow; wait or reload."}
+      </p>
+    </div>
+  );
+}
+
 // ---------- Bekleyen basvuru karti: incele, reddet ya da onayla ----------
 
 function PendingCard({
@@ -59,8 +129,10 @@ function PendingCard({
   onChanged: () => void;
 }) {
   const [targetChain] = useChains();
-  const factory = networkConfig.studioFactory;
+  const isDrop = app.kind === "drop";
+  const factory = isDrop ? networkConfig.dropFactory : networkConfig.studioFactory;
   const token = tokenOf(app.paymentToken);
+  const [samplesOk, setSamplesOk] = useState(false);
 
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -114,6 +186,35 @@ function PendingCard({
         return;
       }
       metadataURI = pinned.data.metadataUri;
+    }
+
+    if (isDrop) {
+      if (!app.baseUri || !app.mintDays || !app.imageUrl) {
+        setMessage("This drop application is incomplete.");
+        return;
+      }
+      // Mint suresi onay aninda baslar.
+      const mintEnd = BigInt(Math.floor(Date.now() / 1000) + app.mintDays * 24 * 60 * 60);
+      createTx.write.mutate({
+        address: factory,
+        abi: dropFactoryAbi,
+        functionName: "createDrop",
+        args: [
+          {
+            name: app.name,
+            symbol: app.symbol,
+            baseURI: app.baseUri,
+            hiddenURI: metadataURI,
+            creator: app.creator as Address,
+            paymentToken: token.address,
+            price: parseUnits(app.mintPrice, token.decimals),
+            maxSupply: BigInt(app.supply),
+            mintEnd,
+          },
+        ],
+        chainId: targetChain.id,
+      });
+      return;
     }
 
     createTx.write.mutate({
@@ -170,17 +271,35 @@ function PendingCard({
       )}
       <p className="whitespace-pre-wrap break-words rounded bg-black/5 p-2 text-xs">{app.description}</p>
       <p className="text-xs">
+        Type: <b>{isDrop ? "Unique NFTs (drop)" : "Single image"}</b>
+        {isDrop && app.mintDays ? (
+          <>
+            {" "}· <b>{app.mintDays}-day</b> mint, starting at approval. Image above is the hidden (pre-reveal) image.
+            {app.hostingAcceptedAt ? " Folder hosting confirmed." : " No hosting confirmation on record."}
+          </>
+        ) : null}
+      </p>
+      {isDrop && app.baseUri && <DropSamples baseUri={app.baseUri} supply={app.supply} onReady={setSamplesOk} />}
+      <p className="text-xs">
         <b>{app.supply.toLocaleString("en-US")}</b> items at <b>{app.mintPrice} {token?.symbol ?? "?"}</b> each.
         {app.termsAcceptedAt
           ? ` Rights confirmation accepted ${new Date(app.termsAcceptedAt).toLocaleString("en-US")}.`
           : " No rights confirmation on record."}
       </p>
 
-      {!factory && <p className="text-xs text-amber-700">The Studio factory is not configured on this network.</p>}
+      {!factory && (
+        <p className="text-xs text-amber-700">
+          {isDrop ? "The drop factory is not configured on this network." : "The Studio factory is not configured on this network."}
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-2">
-        <button className={primaryButton} disabled={!adminReady || !factory || !token || busy || createTx.status === "confirmed"} onClick={handleCreate}>
-          {isBusy(createTx.status) ? "Waiting..." : "Approve and create collection"}
+        <button
+          className={primaryButton}
+          disabled={!adminReady || !factory || !token || busy || createTx.status === "confirmed" || (isDrop && !samplesOk)}
+          onClick={handleCreate}
+        >
+          {isBusy(createTx.status) ? "Waiting..." : isDrop ? "Approve and create drop" : "Approve and create collection"}
         </button>
         <button className={outlineButton} disabled={busy} onClick={() => setRejecting((v) => !v)}>
           Reject

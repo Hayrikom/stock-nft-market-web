@@ -13,7 +13,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ address: strin
     const app = await getApprovedByCollection(getSql(), address.toLowerCase());
     if (!app) return errorResponse(404, "Not found.");
     return jsonResponse(
-      { name: app.name, description: app.description, imageUrl: app.imageUrl },
+      { name: app.name, description: app.description, imageUrl: app.imageUrl, kind: app.kind },
       200,
       { "cache-control": "public, max-age=60" }
     );

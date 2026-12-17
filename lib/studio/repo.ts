@@ -3,6 +3,7 @@ import type { Sql } from "./db";
 import type { ApplicationInput } from "./validation";
 
 export type ApplicationStatus = "pending" | "approved" | "rejected";
+export type CollectionKind = "edition" | "drop";
 
 export type Application = {
   id: string;
@@ -19,6 +20,10 @@ export type Application = {
   rejectReason: string | null;
   collectionAddress: string | null;
   termsAcceptedAt: string | null;
+  kind: CollectionKind;
+  baseUri: string | null; // sadece drop: ipfs://<cid>/ klasoru
+  mintDays: number | null; // sadece drop: mint suresi (gun), onay aninda baslar
+  hostingAcceptedAt: string | null;
   createdAt: string;
   decidedAt: string | null;
 };
@@ -44,6 +49,10 @@ function toApplication(row: Record<string, unknown>): Application {
     rejectReason: row.reject_reason === null ? null : String(row.reject_reason),
     collectionAddress: row.collection_address === null ? null : String(row.collection_address),
     termsAcceptedAt: toIso(row.terms_accepted_at),
+    kind: row.kind === "drop" ? "drop" : "edition",
+    baseUri: row.base_uri === null || row.base_uri === undefined ? null : String(row.base_uri),
+    mintDays: row.mint_days === null || row.mint_days === undefined ? null : Number(row.mint_days),
+    hostingAcceptedAt: toIso(row.hosting_accepted_at),
     createdAt: toIso(row.created_at) as string,
     decidedAt: toIso(row.decided_at),
   };
@@ -71,7 +80,15 @@ export async function createApplication(
   creator: string,
   input: ApplicationInput
 ): Promise<Application | null> {
-  const rows = await sql`
+  // Tek gorselli basvurular eski sutunlarla kaydedilir (drop sutunlari eklenmemis veritabaninda da calisir).
+  const rows =
+    input.kind === "drop"
+      ? await sql`
+    insert into studio_applications (creator, name, symbol, description, supply, mint_price, payment_token, image_url, terms_accepted_at, kind, base_uri, mint_days, hosting_accepted_at)
+    select ${creator}, ${input.name}, ${input.symbol}, ${input.description}, ${input.supply}, ${input.mintPrice}, ${input.paymentToken}, ${input.imageUrl}, now(), 'drop', ${input.baseUri}, ${input.mintDays}, now()
+    where (select count(*) from studio_applications where creator = ${creator} and status = 'pending') < ${MAX_PENDING_PER_CREATOR}
+    returning *`
+      : await sql`
     insert into studio_applications (creator, name, symbol, description, supply, mint_price, payment_token, image_url, terms_accepted_at)
     select ${creator}, ${input.name}, ${input.symbol}, ${input.description}, ${input.supply}, ${input.mintPrice}, ${input.paymentToken}, ${input.imageUrl}, now()
     where (select count(*) from studio_applications where creator = ${creator} and status = 'pending') < ${MAX_PENDING_PER_CREATOR}

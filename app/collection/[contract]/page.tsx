@@ -7,8 +7,9 @@ import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { Paper } from "../../../components/shell/Paper";
-import { CollectionImage } from "../../../components/studio/CollectionImage";
 import { MintPanel } from "../../../components/studio/MintPanel";
+import { RevealPanel } from "../../../components/studio/RevealPanel";
+import { TokenImage } from "../../../components/studio/TokenImage";
 import { nftAbi } from "../../../config/abis";
 import { findStockToken, networkConfig } from "../../../config/chains";
 import { formatAmount, shortenAddress } from "../../../lib/format";
@@ -143,6 +144,7 @@ function CollectionView({
       </div>
 
       <MintPanel contract={contract} />
+      <RevealPanel contract={contract} />
 
       {/* ---------- Satistaki urunler ---------- */}
       <Paper pin="blue">
@@ -162,8 +164,9 @@ function CollectionView({
                   href={`/nft/${l.nftContract}/${l.tokenId.toString()}`}
                   className="flex items-center gap-3 py-3 hover:bg-black/5"
                 >
-                  <CollectionImage
+                  <TokenImage
                     address={l.nftContract}
+                    tokenId={l.tokenId}
                     alt={`${collectionName} #${l.tokenId.toString()}`}
                     className="h-14 w-14 shrink-0 object-cover"
                     fallback={

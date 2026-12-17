@@ -10,7 +10,7 @@ import { FiatHint } from "../../../../components/FiatHint";
 import { FeeHint } from "../../../../components/FeeHint";
 import { ListingActions } from "../../../../components/ListingActions";
 import { Paper } from "../../../../components/shell/Paper";
-import { CollectionImage } from "../../../../components/studio/CollectionImage";
+import { TokenImage } from "../../../../components/studio/TokenImage";
 import { nftAbi } from "../../../../config/abis";
 import { findStockToken, networkConfig } from "../../../../config/chains";
 import { formatAmount, shortenAddress } from "../../../../lib/format";
@@ -73,8 +73,9 @@ function NftDetail({
       <div className="grid gap-8 md:grid-cols-2 md:items-start">
         {/* ---------- Buyuk polaroid ---------- */}
         <div className="pin pin-red relative -rotate-1 bg-[#fdfcf8] p-3 pb-6 shadow-[0_10px_22px_rgba(15,35,65,0.35)]">
-          <CollectionImage
+          <TokenImage
             address={contract}
+            tokenId={tokenId}
             alt={String(title)}
             className="aspect-square w-full object-cover"
             fallback={

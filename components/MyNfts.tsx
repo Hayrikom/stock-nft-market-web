@@ -16,7 +16,7 @@ import {
 } from "../config/chains";
 import { formatAmount } from "../lib/format";
 import { gradientFor, lookFor } from "../lib/look";
-import { CollectionImage } from "./studio/CollectionImage";
+import { TokenImage } from "./studio/TokenImage";
 import { useActiveListings } from "../lib/useActiveListings";
 import type { Listing } from "../lib/useActiveListings";
 import { useStudioCollections } from "../lib/studio/useStudioCollections";
@@ -170,8 +170,9 @@ function NftCard({
     <li
       className={`pin ${look.pin} relative bg-[#fdfcf8] p-3 pb-4 shadow-[0_10px_22px_rgba(15,35,65,0.35)] transition-transform hover:rotate-0 ${look.tilt}`}
     >
-      <CollectionImage
+      <TokenImage
         address={nft}
+        tokenId={id}
         alt={`${collectionName ?? "NFT"} #${id.toString()}`}
         className="aspect-square w-full object-cover"
         fallback={
@@ -380,7 +381,7 @@ export function MyNfts() {
 
   const marketplace = networkConfig.marketplace;
 
-  if (!marketplace || (!networkConfig.demoNft && !networkConfig.studioFactory)) {
+  if (!marketplace || (!networkConfig.demoNft && !networkConfig.studioFactory && !networkConfig.dropFactory)) {
     return (
       <Paper pin="yellow" className="max-w-md rotate-1">
         <h2 className="font-mono text-lg font-bold">My NFTs</h2>
