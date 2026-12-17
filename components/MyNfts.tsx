@@ -33,9 +33,9 @@ const MAX_SCAN = 2000;
 const CHUNK = 200;
 
 const buttonClass =
-  "rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-700 disabled:opacity-40";
+  "rounded-lg bg-zinc-900 px-3 py-2 text-xs font-medium text-white hover:bg-zinc-700 disabled:opacity-40";
 const outlineClass =
-  "rounded-lg border border-zinc-400 px-4 py-2 text-xs font-medium hover:bg-black/5 disabled:opacity-40";
+  "rounded-lg border border-zinc-400 px-3 py-2 text-xs font-medium hover:bg-black/5 disabled:opacity-40";
 
 // Listelenmis bir NFT'nin paneli: fiyat, "Edit listing" ve "Cancel listing".
 // Kontratta fiyat guncelleme fonksiyonu yok: duzenlemek = iptal et + yeni fiyatla yeniden listele.
@@ -87,9 +87,9 @@ function ListedPanel({
   }
 
   return (
-    <div className="mt-3 flex flex-col gap-2 border-t border-zinc-300 pt-3 text-sm">
+    <div className="mt-2 flex flex-col gap-2 border-t border-zinc-300 pt-2 text-sm">
       <p className="text-xs text-zinc-600">Listed for sale</p>
-      <p className="font-mono text-base font-bold">
+      <p className="font-mono text-sm font-bold">
         {token
           ? `${formatAmount(listing.price, token.decimals)} ${token.symbol}`
           : "Unsupported token"}
@@ -169,7 +169,7 @@ function NftCard({
 
   return (
     <li
-      className={`pin ${look.pin} relative bg-[#fdfcf8] p-3 pb-4 shadow-[0_10px_22px_rgba(15,35,65,0.35)] transition-transform hover:rotate-0 ${look.tilt}`}
+      className={`pin ${look.pin} relative bg-[#fdfcf8] p-2.5 pb-3 shadow-[0_8px_18px_rgba(15,35,65,0.32)] transition-transform hover:rotate-0 ${look.tilt}`}
     >
       <TokenImage
         address={nft}
@@ -178,7 +178,7 @@ function NftCard({
         className="aspect-square w-full object-cover"
         fallback={
           <div
-            className={`flex aspect-square items-center justify-center bg-gradient-to-br text-3xl font-semibold text-white ${gradientFor(
+            className={`flex aspect-square items-center justify-center bg-gradient-to-br text-xl font-semibold text-white ${gradientFor(
               id
             )}`}
           >
@@ -187,8 +187,8 @@ function NftCard({
         }
       />
 
-      <div className="px-1 pt-3 text-sm">
-        <p className="font-hand text-2xl leading-tight">
+      <div className="px-0.5 pt-2.5 text-sm">
+        <p className="truncate font-mono text-sm font-bold">
           {collectionName ?? "NFT"} #{id.toString()}
         </p>
 
@@ -431,7 +431,7 @@ function OwnedNfts({ owner, marketplace }: { owner: Address; marketplace: Addres
               {selected.name} · {selected.tokens.length} {selected.tokens.length === 1 ? "NFT" : "NFTs"}
             </p>
           </div>
-          <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+          <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3">
             {selected.tokens.map((token) => (
               <NftCard
                 key={`${token.nft}-${token.id.toString()}`}
