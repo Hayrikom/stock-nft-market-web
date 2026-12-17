@@ -16,6 +16,7 @@ import {
 } from "../config/chains";
 import { formatAmount } from "../lib/format";
 import { gradientFor, lookFor } from "../lib/look";
+import { CollectionImage } from "./studio/CollectionImage";
 import { TokenImage } from "./studio/TokenImage";
 import { useActiveListings } from "../lib/useActiveListings";
 import type { Listing } from "../lib/useActiveListings";
@@ -218,6 +219,56 @@ function NftCard({
 
 type OwnedToken = { nft: Address; id: bigint; collectionName: string };
 
+type OwnedGroup = { nft: Address; name: string; tokens: OwnedToken[]; listed: number };
+
+// Profildeki koleksiyon karti: koleksiyon gorseli, adi ve sahip olunan adet.
+// Birden fazla NFT varsa kart ust uste dizilmis gibi gorunur. Tiklayinca o koleksiyondaki NFT'ler acilir.
+function OwnedCollectionCard({
+  group,
+  index,
+  onOpen,
+}: {
+  group: OwnedGroup;
+  index: number;
+  onOpen: () => void;
+}) {
+  const look = lookFor(BigInt(index));
+  const count = group.tokens.length;
+  const sheet = "absolute inset-0 bg-[#fdfcf8] shadow-[0_6px_14px_rgba(15,35,65,0.28)]";
+
+  return (
+    <li className={`relative isolate transition-transform hover:rotate-0 ${look.tilt}`}>
+      {count > 1 && <div aria-hidden className={`${sheet} -z-10 translate-x-2 translate-y-2 rotate-3`} />}
+      {count > 2 && <div aria-hidden className={`${sheet} -z-20 translate-x-4 translate-y-3 rotate-6`} />}
+      <button
+        type="button"
+        onClick={onOpen}
+        className={`pin ${look.pin} relative block w-full bg-[#fdfcf8] p-2.5 pb-3 text-left shadow-[0_8px_18px_rgba(15,35,65,0.32)]`}
+      >
+        <CollectionImage
+          address={group.nft}
+          alt={group.name}
+          className="aspect-square w-full object-cover"
+          fallback={
+            <div
+              className={`flex aspect-square items-center justify-center bg-gradient-to-br text-xl font-semibold text-white ${gradientFor(
+                BigInt(index)
+              )}`}
+            >
+              {group.name.slice(0, 2).toUpperCase()}
+            </div>
+          }
+        />
+        <p className="mt-2.5 truncate px-0.5 font-mono text-sm font-bold">{group.name}</p>
+        <p className="mt-0.5 px-0.5 text-[11px] text-zinc-600">
+          {count} {count === 1 ? "NFT" : "NFTs"}
+          {group.listed > 0 ? ` · ${group.listed} listed` : ""}
+        </p>
+      </button>
+    </li>
+  );
+}
+
 // Bir koleksiyonda 'owner' adresine ait numaralari bulur (en fazla 'balance' adet).
 async function findOwnedIds(
   config: Config,
@@ -317,6 +368,23 @@ function OwnedNfts({ owner, marketplace }: { owner: Address; marketplace: Addres
   const loading = studio.isLoading || owned.isLoading || listingsLoading;
   const tokens = owned.data ?? [];
 
+  // Koleksiyonlara gore grupla (bulunus sirasi korunur)
+  const groups: OwnedGroup[] = [];
+  for (const token of tokens) {
+    let group = groups.find((g) => g.nft.toLowerCase() === token.nft.toLowerCase());
+    if (!group) {
+      group = { nft: token.nft, name: token.collectionName, tokens: [], listed: 0 };
+      groups.push(group);
+    }
+    group.tokens.push(token);
+    if (listingFor(token)) group.listed += 1;
+  }
+
+  const [openCollection, setOpenCollection] = useState<string | null>(null);
+  const selected = openCollection
+    ? groups.find((g) => g.nft.toLowerCase() === openCollection) ?? null
+    : null;
+
   return (
     <div className="flex flex-col gap-6">
       <Paper
@@ -349,17 +417,44 @@ function OwnedNfts({ owner, marketplace }: { owner: Address; marketplace: Addres
         </Paper>
       )}
 
-      {!loading && (
-        <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-          {tokens.map((token) => (
-            <NftCard
-              key={`${token.nft}-${token.id.toString()}`}
-              id={token.id}
-              nft={token.nft}
-              owner={owner}
-              collectionName={token.collectionName}
-              listing={listingFor(token)}
-              onChanged={refreshAll}
+      {!loading && selected && (
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <button
+              type="button"
+              className="font-hand text-2xl text-white/90 hover:underline"
+              onClick={() => setOpenCollection(null)}
+            >
+              ← All collections
+            </button>
+            <p className="font-mono text-sm font-bold text-white">
+              {selected.name} · {selected.tokens.length} {selected.tokens.length === 1 ? "NFT" : "NFTs"}
+            </p>
+          </div>
+          <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+            {selected.tokens.map((token) => (
+              <NftCard
+                key={`${token.nft}-${token.id.toString()}`}
+                id={token.id}
+                nft={token.nft}
+                owner={owner}
+                collectionName={token.collectionName}
+                listing={listingFor(token)}
+                onChanged={refreshAll}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {!loading && !selected && groups.length > 0 && (
+        <ul className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          {groups.map((group, index) => (
+            <OwnedCollectionCard
+              key={group.nft.toLowerCase()}
+              group={group}
+              index={index}
+              onOpen={() => setOpenCollection(group.nft.toLowerCase())}
             />
           ))}
         </ul>
