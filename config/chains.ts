@@ -95,7 +95,8 @@ const mainnet: NetworkConfig = {
   ],
   demoNft: null,
   studioFactory: "0x370B1347D5c22A19aBEf6d1000991c37886E0921",
-  dropFactory: null, // testnet denemesinden sonra kurulacak
+  // DropFactory, 17 Aralik 2026; VerifyDropFactory.s.sol "All checks passed."
+  dropFactory: "0x2cCc46A2569763D7bE3cE70D586AEF26816882Da",
 };
 
 const EXPECTED_CHAIN_ID: Record<AppEnv, number> = {
