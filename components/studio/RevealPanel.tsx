@@ -123,10 +123,6 @@ export function RevealPanel({ contract }: { contract: Address }) {
   return (
     <Paper pin="green" className="-rotate-1">
       <h2 className="font-mono text-lg font-bold">Reveal</h2>
-      <p className="mt-1 text-sm text-zinc-700">
-        Every NFT shows the same hidden image until the reveal. Then each NFT is matched to a random image from the
-        collection.
-      </p>
 
       {!ready ? (
         <p className="mt-3 text-sm">
