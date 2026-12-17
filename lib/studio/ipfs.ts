@@ -61,9 +61,12 @@ export function isIpfsFolderUri(value: unknown): value is string {
   return typeof value === "string" && value.length <= 300 && IPFS_FOLDER.test(value) && !DOT_SEGMENT.test(value);
 }
 
-// Yaraticinin klasoru bizim (Pinata) gecidimizde olmayabilir; bu yuzden herkese acik bir gecit kullanilir.
-function publicGateway(): string {
-  const configured = process.env.NEXT_PUBLIC_PUBLIC_IPFS_GATEWAY?.trim().replace(/\/+$/, "");
+// Herkese acik gecitler (ipfs.io, dweb.link) 2026'dan beri uygulama isteklerini kabul etmiyor
+// (tarayiciyi inbrowser.link'e yonlendiriyor). Bu yuzden sitenin kendi (Pinata) gecidi kullanilir.
+// Gecit sadece hesaba sabitlenmis icerigi veriyorsa, baska hesaplardaki klasorler icin Pinata'da
+// "Host Origin" erisim kurali eklenmelidir (site adresleri).
+function gatewayBase(): string {
+  const configured = process.env.NEXT_PUBLIC_IPFS_GATEWAY?.trim().replace(/\/+$/, "");
   return configured && /^https:\/\/[a-z0-9.-]+$/i.test(configured) ? configured : "https://ipfs.io";
 }
 
@@ -71,7 +74,7 @@ function publicGateway(): string {
 // ipfs://<cid>/yol ve https:// adresleri kabul edilir; digerleri (data:, http:, javascript: ...) reddedilir.
 export function anyUriToHttp(uri: string | null | undefined): string | null {
   if (!uri || uri.length > 500) return null;
-  if (IPFS_PATH.test(uri) && !DOT_SEGMENT.test(uri)) return `${publicGateway()}/ipfs/${uri.slice("ipfs://".length)}`;
+  if (IPFS_PATH.test(uri) && !DOT_SEGMENT.test(uri)) return `${gatewayBase()}/ipfs/${uri.slice("ipfs://".length)}`;
   if (/^https:\/\/[^\s"'<>]+$/i.test(uri)) return uri;
   return null;
 }
