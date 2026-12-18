@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { networkConfig } from "../../config/chains";
 import { apiGet, apiPost } from "../../lib/studio/client";
-import { IMAGE_MAX_BYTES, ipfsToHttp } from "../../lib/studio/ipfs";
+import { IMAGE_MAX_BYTES, gatewayImgCrossOrigin, ipfsToHttp } from "../../lib/studio/ipfs";
 import { MAX_SUPPLY, MIN_SUPPLY } from "../../lib/studio/config";
 import type { Application, CollectionKind } from "../../lib/studio/repo";
 import { MAX_MINT_DAYS, MIN_MINT_DAYS } from "../../lib/studio/validation";
@@ -358,7 +358,12 @@ function MyApplications({ items, loading }: { items: Application[]; loading: boo
               <div className="flex items-center justify-between gap-2">
                 {ipfsToHttp(a.imageUrl) && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={ipfsToHttp(a.imageUrl) ?? ""} alt="" className="h-10 w-10 shrink-0 border border-zinc-400 object-cover" />
+                  <img
+                    src={ipfsToHttp(a.imageUrl) ?? ""}
+                    alt=""
+                    className="h-10 w-10 shrink-0 border border-zinc-400 object-cover"
+                    crossOrigin={gatewayImgCrossOrigin(ipfsToHttp(a.imageUrl))}
+                  />
                 )}
                 <p className="min-w-0 flex-1 truncate font-medium">
                   {a.name} <span className="font-mono text-xs text-zinc-600">{a.symbol}</span>

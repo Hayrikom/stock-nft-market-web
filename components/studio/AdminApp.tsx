@@ -7,7 +7,7 @@ import type { Address } from "viem";
 import { useChains, useReadContract } from "wagmi";
 import { EXPECTED_CHAIN, isExpectedChain, networkConfig } from "../../config/chains";
 import { dropFactoryAbi, marketplaceAdminAbi, studioFactoryAbi } from "../../config/studioAbis";
-import { anyUriToHttp, ipfsToHttp } from "../../lib/studio/ipfs";
+import { anyUriToHttp, gatewayImgCrossOrigin, ipfsToHttp } from "../../lib/studio/ipfs";
 import { useTokenMetadata } from "../../lib/studio/tokenMetadata";
 import { apiGet, apiPost } from "../../lib/studio/client";
 import type { Application } from "../../lib/studio/repo";
@@ -65,7 +65,12 @@ function SampleItem({ baseUri, id, onResult }: { baseUri: string; id: number; on
         <div className="flex h-28 w-28 items-center justify-center border border-zinc-400 bg-black/5 text-zinc-600">Loading...</div>
       ) : ok ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={meta.data.image ?? ""} alt={`#${id}`} className="h-28 w-28 border border-zinc-400 object-cover" />
+        <img
+          src={meta.data.image ?? ""}
+          alt={`#${id}`}
+          className="h-28 w-28 border border-zinc-400 object-cover"
+          crossOrigin={gatewayImgCrossOrigin(meta.data.image)}
+        />
       ) : (
         <div className="flex h-28 w-28 items-center justify-center border border-red-400 bg-red-50 p-1 text-center text-red-800">
           {meta.isError ? (meta.error as Error).message : "No image in file"}
@@ -264,7 +269,12 @@ function PendingCard({
       {ipfsToHttp(app.imageUrl) ? (
         <a href={ipfsToHttp(app.imageUrl) ?? "#"} target="_blank" rel="noopener noreferrer" className="self-start">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ipfsToHttp(app.imageUrl) ?? ""} alt="Collection image" className="h-40 w-40 border border-zinc-400 object-cover" />
+          <img
+            src={ipfsToHttp(app.imageUrl) ?? ""}
+            alt="Collection image"
+            className="h-40 w-40 border border-zinc-400 object-cover"
+            crossOrigin={gatewayImgCrossOrigin(ipfsToHttp(app.imageUrl))}
+          />
         </a>
       ) : (
         <p className="text-xs text-amber-800">No image uploaded (older application).</p>

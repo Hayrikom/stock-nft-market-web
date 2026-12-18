@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { Address } from "viem";
 import { useReadContract } from "wagmi";
 import { dropCollectionAbi } from "../../config/studioAbis";
+import { gatewayImgCrossOrigin } from "../../lib/studio/ipfs";
 import { useTokenMetadata } from "../../lib/studio/tokenMetadata";
 import { useCollectionInfo } from "../../lib/studio/useCollectionInfo";
 import { CollectionImage } from "./CollectionImage";
@@ -42,8 +43,16 @@ export function TokenImage({
   const meta = useTokenMetadata(isDrop && revealed.data === true ? uri.data : null);
 
   if (isDrop && revealed.data === true && meta.data?.image) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={meta.data.image} alt={alt} loading="lazy" className={className} />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={meta.data.image}
+        alt={alt}
+        loading="lazy"
+        className={className}
+        crossOrigin={gatewayImgCrossOrigin(meta.data.image)}
+      />
+    );
   }
   return <CollectionImage address={address} alt={alt} className={className} fallback={fallback} />;
 }

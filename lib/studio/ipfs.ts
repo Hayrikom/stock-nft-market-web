@@ -78,3 +78,11 @@ export function anyUriToHttp(uri: string | null | undefined): string | null {
   if (/^https:\/\/[^\s"'<>]+$/i.test(uri)) return uri;
   return null;
 }
+
+// Pinata gecidinde "Host Origin" kurali varken tarayici, gorsel isteginde sitenin adresini (Origin)
+// gondermelidir; bunun icin <img crossOrigin="anonymous"> gerekir. Baska sunuculardaki https
+// gorsellerine bu eklenmez (CORS izni vermeyen sunucularda gorsel yuklenmezdi).
+export function gatewayImgCrossOrigin(url: string | null | undefined): "anonymous" | undefined {
+  if (!url) return undefined;
+  return url.startsWith(`${gatewayBase()}/`) ? "anonymous" : undefined;
+}
