@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { parseAllowlistText, MAX_ALLOWLIST_SIZE } from "../../lib/studio/merkle";
-import { MAX_PHASES, MAX_PHASE_NAME } from "../../lib/studio/phases";
+import { MAX_PHASES, MAX_PHASE_NAME, formatUtcTime } from "../../lib/studio/phases";
 
 const inputClass =
   "w-full rounded-lg border border-zinc-400 bg-white/60 px-3 py-2 text-sm placeholder:text-zinc-500";
@@ -85,6 +85,12 @@ export function draftsToPayload(drafts: PhaseDraft[]) {
   });
 }
 
+// Secilen yerel saatin UTC karsiligi (girdinin altinda)
+function UtcHint({ value }: { value: string }) {
+  const seconds = fromLocalInput(value);
+  return seconds === null ? null : <span className="text-zinc-600">= {formatUtcTime(seconds)}</span>;
+}
+
 function AllowlistField({ draft, onChange }: { draft: PhaseDraft; onChange: (patch: Partial<PhaseDraft>) => void }) {
   const parsed = useMemo(() => parseAllowlistText(draft.allowlist), [draft.allowlist]);
   const tooMany = parsed.addresses.length > MAX_ALLOWLIST_SIZE;
@@ -143,6 +149,7 @@ export function PhaseFields({
         <label className="flex flex-col gap-1 text-xs">
           <span className="font-medium">Starts</span>
           <input type="datetime-local" className={inputClass} value={draft.start} onChange={(e) => onChange({ start: e.target.value })} />
+          <UtcHint value={draft.start} />
         </label>
         <label className="flex flex-col gap-1 text-xs">
           <span className="font-medium">Ends</span>
@@ -153,6 +160,7 @@ export function PhaseFields({
             disabled={isLast && allowNoEnd && draft.noEnd}
             onChange={(e) => onChange({ end: e.target.value })}
           />
+          {!(isLast && allowNoEnd && draft.noEnd) && <UtcHint value={draft.end} />}
           {isLast && allowNoEnd && (
             <span className="flex items-center gap-1 text-zinc-700">
               <input type="checkbox" checked={draft.noEnd} onChange={(e) => onChange({ noEnd: e.target.checked })} />
@@ -212,8 +220,6 @@ export function PhaseEditor({
   allowNoEnd: boolean;
   tokenSymbol: string;
 }) {
-  const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
-
   function patch(key: number, value: Partial<PhaseDraft>) {
     onChange(drafts.map((d) => (d.key === key ? { ...d, ...value } : d)));
   }
@@ -251,8 +257,7 @@ export function PhaseEditor({
         </button>
       </div>
       <p className="text-xs text-zinc-600">
-        Phases run one after another and cannot overlap. Allowlist phases are only for the wallets you list. Times
-        are in your time zone ({timeZone}). After approval you can still edit a phase until it starts.
+        Phases run in order and cannot overlap. Enter times in your local time; the UTC time is shown below each one.
       </p>
 
       <ol className="flex flex-col gap-3">

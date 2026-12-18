@@ -210,12 +210,31 @@ export function phaseState(p: { start: bigint; end: bigint }, nowSec: number): P
   return "live";
 }
 
+// UTC karsiligi, ornek "Dec 19, 13:00 UTC" (duyurularda herkes ayni saati gorsun diye)
+export function formatUtcTime(seconds: number | bigint): string {
+  return (
+    new Date(Number(seconds) * 1000).toLocaleString("en-US", {
+      timeZone: "UTC",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }) + " UTC"
+  );
+}
+
+// Ziyaretcinin kendi saati + UTC karsiligi, ornek "Dec 19, 2026, 16:00 (13:00 UTC)"
 export function formatPhaseTime(seconds: number | bigint): string {
-  return new Date(Number(seconds) * 1000).toLocaleString("en-US", {
+  const date = new Date(Number(seconds) * 1000);
+  const local = date.toLocaleString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   });
+  const utc = date.toLocaleString("en-US", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  return `${local} (${utc} UTC)`;
 }
