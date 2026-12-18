@@ -1,5 +1,10 @@
 import { getSessionAddress, isAdminAddress, isSameOrigin } from "../../../../../../../lib/studio/auth";
-import { getPublicClient, verifyCreationTx, verifyDropCreationTx } from "../../../../../../../lib/studio/chain";
+import {
+  getPublicClient,
+  verifyCreationTx,
+  verifyDropCreationTx,
+  verifyPhasedCreationTx,
+} from "../../../../../../../lib/studio/chain";
 import { getSql } from "../../../../../../../lib/studio/db";
 import { errorResponse, jsonResponse, readJsonBody } from "../../../../../../../lib/studio/http";
 import { getApplication, markApproved } from "../../../../../../../lib/studio/repo";
@@ -34,12 +39,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
     // Basvurunun turune gore dogru fabrika ve dogru olay kontrol edilir.
     const isDrop = application.kind === "drop";
-    const factory = isDrop ? networkConfig.dropFactory : networkConfig.studioFactory;
+    const phased = application.phases !== null;
+    const factory = phased
+      ? isDrop
+        ? networkConfig.phasedDropFactory
+        : networkConfig.phasedEditionFactory
+      : isDrop
+        ? networkConfig.dropFactory
+        : networkConfig.studioFactory;
     if (!factory) return errorResponse(503, "The Studio factory is not deployed on this network.");
 
-    const check = isDrop
-      ? await verifyDropCreationTx(getPublicClient(), application, txHash, factory)
-      : await verifyCreationTx(getPublicClient(), application, txHash, factory);
+    const check = phased
+      ? await verifyPhasedCreationTx(getPublicClient(), application, txHash, factory)
+      : isDrop
+        ? await verifyDropCreationTx(getPublicClient(), application, txHash, factory)
+        : await verifyCreationTx(getPublicClient(), application, txHash, factory);
     if (!check.ok) return errorResponse(check.status, check.error);
 
     try {

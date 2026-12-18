@@ -1,10 +1,10 @@
 import { getSessionAddress, isSameOrigin } from "../../../../lib/studio/auth";
-import { MAX_PENDING_PER_CREATOR } from "../../../../lib/studio/config";
+import { MAX_LIST_BODY_BYTES, MAX_PENDING_PER_CREATOR } from "../../../../lib/studio/config";
 import { getSql } from "../../../../lib/studio/db";
 import { errorResponse, jsonResponse, readJsonBody } from "../../../../lib/studio/http";
-import { createApplication, hasUpload, listApplicationsByCreator } from "../../../../lib/studio/repo";
+import { createApplication, hasUpload, listApplicationsByCreator, saveAllowlist } from "../../../../lib/studio/repo";
 import { validateApplicationInput } from "../../../../lib/studio/validation";
-import { networkConfig } from "../../../../config/chains";
+import { networkConfig, phasesEnabled } from "../../../../config/chains";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,12 +29,14 @@ export async function POST(req: Request) {
   const address = await getSessionAddress(req);
   if (!address) return errorResponse(401, "Sign in required.");
 
-  const body = await readJsonBody(req);
-  if (body === null) return errorResponse(400, "Invalid request.");
+  // Fazli fabrikalar kuruluysa yeni basvurular fazlidir (izin listeleri yuzunden govde buyuk olabilir).
+  const phased = phasesEnabled();
+  const body = await readJsonBody(req, phased ? MAX_LIST_BODY_BYTES : undefined);
+  if (body === null) return errorResponse(400, "Invalid request (too large or not valid).");
 
-  const result = validateApplicationInput(body);
+  const result = validateApplicationInput(body, { phased });
   if (!result.ok) return jsonResponse({ error: "Invalid application.", details: result.errors }, 400);
-  if (result.value.kind === "drop" && !networkConfig.dropFactory) {
+  if (!phased && result.value.kind === "drop" && !networkConfig.dropFactory) {
     return errorResponse(503, "Unique-NFT collections are not open on this network yet.");
   }
 
@@ -42,6 +44,10 @@ export async function POST(req: Request) {
     // Gorsel, bu cuzdanin Studio uzerinden yukledigi bir gorsel olmali (baskasinin ya da rastgele bir adres olmasin)
     if (!(await hasUpload(getSql(), address, result.value.imageUrl))) {
       return jsonResponse({ error: "Invalid application.", details: ["Upload an image for the collection."] }, 400);
+    }
+    // Izin listeleri (kokleri sunucuda hesaplandi). Ayni liste zaten kayitliysa tekrar yazilmaz.
+    for (const list of result.value.allowlists) {
+      await saveAllowlist(getSql(), list.root, list.addresses, address);
     }
     const application = await createApplication(getSql(), address, result.value);
     if (!application) {

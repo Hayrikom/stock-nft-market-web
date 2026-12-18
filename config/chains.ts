@@ -24,6 +24,10 @@ export type NetworkConfig = {
   demoNft: Address | null; // sadece testnet: MockNFT
   studioFactory: Address | null; // Studio koleksiyon fabrikasi (tek gorselli koleksiyonlar)
   dropFactory: Address | null; // Studio drop fabrikasi (her NFT'si farkli, acilisli koleksiyonlar)
+  // Mint fazli (OG / WL / Public) fabrikalar. Ikisi de ayarliysa YENI basvurular fazli olur;
+  // eski fabrikalardaki koleksiyonlar okunmaya ve calismaya devam eder.
+  phasedEditionFactory: Address | null;
+  phasedDropFactory: Address | null;
 };
 
 // ---------- Testnet: Base Sepolia (84532) ----------
@@ -74,6 +78,9 @@ const testnet: NetworkConfig = {
   studioFactory: "0xa571F2832D2f0e0864F36dCC386c07160f3B4ce0",
   // DropFactory, 17 Aralik 2026; VerifyDropFactory.s.sol "All checks passed."
   dropFactory: "0x5A87561acae3a429D47B5008DDC60C518Fd87738",
+  // Fazli fabrikalar, 18 Aralik 2026; VerifyPhasedFactories.s.sol "All checks passed."
+  phasedEditionFactory: "0x2d42dD912b7D3F523b2Ad04481128E3584d64889",
+  phasedDropFactory: "0x15E741D59542A7506A68D1c94e60542febdd31c4",
 };
 
 // ---------- Mainnet: Base (8453) ----------
@@ -97,6 +104,8 @@ const mainnet: NetworkConfig = {
   studioFactory: "0x370B1347D5c22A19aBEf6d1000991c37886E0921",
   // DropFactory, 17 Aralik 2026; VerifyDropFactory.s.sol "All checks passed."
   dropFactory: "0x2cCc46A2569763D7bE3cE70D586AEF26816882Da",
+  phasedEditionFactory: null,
+  phasedDropFactory: null,
 };
 
 const EXPECTED_CHAIN_ID: Record<AppEnv, number> = {
@@ -127,7 +136,15 @@ if (networkConfig.chain.id !== EXPECTED_CHAIN_ID[APP_ENV]) {
 
 // 2) Mainnet ayarinda hicbir test adresi bulunmamali.
 function collectAddresses(cfg: NetworkConfig): string[] {
-  return [cfg.marketplace, cfg.demoNft, cfg.studioFactory, ...cfg.stockTokens.map((t) => t.address)]
+  return [
+    cfg.marketplace,
+    cfg.demoNft,
+    cfg.studioFactory,
+    cfg.dropFactory,
+    cfg.phasedEditionFactory,
+    cfg.phasedDropFactory,
+    ...cfg.stockTokens.map((t) => t.address),
+  ]
     .filter((a): a is Address => a !== null)
     .map((a) => a.toLowerCase());
 }
@@ -149,4 +166,8 @@ export function findStockToken(address: string): StockTokenConfig | undefined {
   return networkConfig.stockTokens.find(
     (t) => t.address.toLowerCase() === address.toLowerCase()
   );
+}
+// Fazli fabrikalar acik mi? (Yeni Studio basvurulari fazli olur.)
+export function phasesEnabled(): boolean {
+  return networkConfig.phasedEditionFactory !== null && networkConfig.phasedDropFactory !== null;
 }

@@ -81,3 +81,76 @@ export const dropCollectionAbi = parseAbi([
   "error RevealNotRequested()",
   "error TargetBlockNotReached()",
 ]);
+
+// ---------- Mint fazli (OG / WL / Public) koleksiyonlar ----------
+
+const PHASE_TUPLE = "(uint64 start, uint64 end, uint128 price, uint32 maxPerWallet, bytes32 merkleRoot)";
+
+// Iki fazli fabrikanin ortak okumalari
+export const phasedFactoryAbi = parseAbi([
+  "function owner() view returns (address)",
+  "function collectionsCount() view returns (uint256)",
+  "function collectionAt(uint256 index) view returns (address)",
+  "function isCollection(address collection) view returns (bool)",
+]);
+
+export const phasedEditionFactoryAbi = parseAbi([
+  "function owner() view returns (address)",
+  "function isCollection(address collection) view returns (bool)",
+  `function createCollection((string name, string symbol, string metadataURI, address creator, address paymentToken, uint256 maxSupply, ${PHASE_TUPLE}[] phases) p) returns (address collection)`,
+  "event CollectionCreated(address indexed collection, address indexed creator, address indexed paymentToken, uint256 maxSupply, uint256 feeBps, uint256 phaseCount, string metadataURI)",
+  "error SupplyTooLow()",
+  "error SupplyTooHigh()",
+  "error UnsupportedPaymentToken()",
+  "error NoPhases()",
+  "error TooManyPhases()",
+  "error InvalidPhaseTimes()",
+]);
+
+export const phasedDropFactoryAbi = parseAbi([
+  "function owner() view returns (address)",
+  "function isCollection(address collection) view returns (bool)",
+  `function createDrop((string name, string symbol, string baseURI, string hiddenURI, address creator, address paymentToken, uint256 maxSupply, ${PHASE_TUPLE}[] phases) p) returns (address collection)`,
+  "event DropCreated(address indexed collection, address indexed creator, address indexed paymentToken, uint256 maxSupply, uint256 feeBps, uint256 phaseCount, string baseURI, string hiddenURI)",
+  "error BaseURIMustEndWithSlash()",
+  "error SupplyTooLow()",
+  "error SupplyTooHigh()",
+  "error UnsupportedPaymentToken()",
+  "error NoPhases()",
+  "error TooManyPhases()",
+  "error InvalidPhaseTimes()",
+]);
+
+// Fazli koleksiyon (PhasedEditionCollection ve PhasedDropCollection ortak kismi).
+// Drop'a ozel acilis fonksiyonlari dropCollectionAbi ile ayni.
+export const phasedCollectionAbi = parseAbi([
+  "function name() view returns (string)",
+  "function symbol() view returns (string)",
+  "function creator() view returns (address)",
+  "function factory() view returns (address)",
+  "function paymentToken() view returns (address)",
+  "function maxSupply() view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
+  "function feeBps() view returns (uint256)",
+  "function mintPaused() view returns (bool)",
+  "function MAX_MINT_PER_TX() view returns (uint256)",
+  "function phaseCount() view returns (uint256)",
+  `function allPhases() view returns (${PHASE_TUPLE}[])`,
+  "function activePhase() view returns (bool found, uint256 index)",
+  "function lastPhaseEnd() view returns (uint256)",
+  "function mintedInPhase(uint256 phase, address wallet) view returns (uint256)",
+  "function mint(uint256 phaseIndex, uint256 quantity, bytes32[] proof)",
+  `function updatePhase(uint256 index, ${PHASE_TUPLE} p)`,
+  "event PhaseUpdated(uint256 indexed index, uint64 start, uint64 end, uint128 price, uint32 maxPerWallet, bytes32 merkleRoot)",
+  "error ZeroQuantity()",
+  "error TooManyPerTransaction()",
+  "error SoldOut()",
+  "error MintIsPaused()",
+  "error PhaseNotFound()",
+  "error PhaseNotActive()",
+  "error PhaseAlreadyStarted()",
+  "error NotOnAllowlist()",
+  "error WalletLimitReached()",
+  "error NotPhaseEditor()",
+  "error InvalidPhaseTimes()",
+]);

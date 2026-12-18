@@ -22,7 +22,9 @@ export function LaunchesNote() {
     return () => clearInterval(t);
   }, []);
 
-  if (!mounted || (networkConfig.studioFactory === null && networkConfig.dropFactory === null)) return null;
+  const anyFactory =
+    networkConfig.studioFactory ?? networkConfig.dropFactory ?? networkConfig.phasedEditionFactory ?? networkConfig.phasedDropFactory;
+  if (!mounted || anyFactory === null) return null;
   if (collections.isLoading || !collections.data || collections.data.length === 0) return null;
 
   return (
@@ -53,7 +55,13 @@ export function LaunchesNote() {
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="font-mono text-sm font-bold">
-                    {token ? `${formatAmount(c.price, token.decimals)} ${token.symbol}` : "Unsupported token"}
+                    {c.price === null
+                      ? "—"
+                      : c.price === BigInt(0)
+                        ? "Free"
+                        : token
+                          ? `${formatAmount(c.price, token.decimals)} ${token.symbol}`
+                          : "Unsupported token"}
                   </p>
                   <p className="text-xs font-medium underline">{soldOut || ended || c.mintPaused ? "View" : "Mint"}</p>
                 </div>

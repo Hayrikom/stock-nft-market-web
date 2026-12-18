@@ -8,6 +8,7 @@ import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { Paper } from "../../../components/shell/Paper";
 import { MintPanel } from "../../../components/studio/MintPanel";
+import { PhasedMintPanel } from "../../../components/studio/PhasedMintPanel";
 import { RevealPanel } from "../../../components/studio/RevealPanel";
 import { TokenImage } from "../../../components/studio/TokenImage";
 import { nftAbi } from "../../../config/abis";
@@ -144,6 +145,7 @@ function CollectionView({
       </div>
 
       <MintPanel contract={contract} />
+      <PhasedMintPanel contract={contract} />
       <RevealPanel contract={contract} />
 
       {/* ---------- Satistaki urunler ---------- */}

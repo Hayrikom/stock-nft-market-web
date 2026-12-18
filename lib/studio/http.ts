@@ -16,9 +16,10 @@ export function errorResponse(status: number, message: string): Response {
 }
 
 // Istek govdesini okur. Cok buyukse ya da gecerli JSON degilse null doner.
-export async function readJsonBody(req: Request): Promise<unknown | null> {
+// maxBytes: izin listesi gibi buyuk govdeler icin daha yuksek sinir verilebilir.
+export async function readJsonBody(req: Request, maxBytes: number = MAX_BODY_BYTES): Promise<unknown | null> {
   const text = await req.text();
-  if (text.length > MAX_BODY_BYTES) return null;
+  if (text.length > maxBytes) return null;
   try {
     return JSON.parse(text);
   } catch {

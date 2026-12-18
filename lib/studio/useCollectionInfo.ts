@@ -8,6 +8,7 @@ export type CollectionInfo = {
   description: string;
   imageUrl: string | null;
   kind: "edition" | "drop";
+  phaseNames: string[]; // fazli koleksiyonlarda faz adlari (OG, WL, Public...)
 };
 
 // Onaylanmis bir Studio koleksiyonunun gorsel ve aciklamasi (sunucudan). Yoksa null.
@@ -27,6 +28,7 @@ export function useCollectionInfo(address: Address | undefined) {
           description: String(json.description ?? ""),
           imageUrl: typeof json.imageUrl === "string" ? json.imageUrl : null,
           kind: json.kind === "drop" ? "drop" : "edition",
+          phaseNames: Array.isArray(json.phaseNames) ? json.phaseNames.map(String) : [],
         };
       } catch {
         return null;

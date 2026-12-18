@@ -6,6 +6,9 @@ export const SESSION_TTL_SECONDS = 12 * 60 * 60; // giris 12 saat gecerli
 export const NONCE_TTL_SECONDS = 10 * 60; // imza istegi 10 dakika gecerli
 export const MAX_PENDING_PER_CREATOR = 3; // bir cuzdanin ayni anda bekleyen en fazla basvuru sayisi
 export const MAX_BODY_BYTES = 10_000;
+// Fazli basvuru ve izin listesi istekleri (10.000 cuzdanlik listeler) icin
+export const MAX_LIST_BODY_BYTES = 2_500_000;
+export const ALLOWLISTS_PER_HOUR = 20;
 
 // Kontrattaki sinirlarla ayni (CollectionFactory.MIN_SUPPLY / MAX_SUPPLY)
 export const MIN_SUPPLY = 100;

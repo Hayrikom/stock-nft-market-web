@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
-import { networkConfig } from "../../config/chains";
+import { networkConfig, phasesEnabled } from "../../config/chains";
 import { apiGet, apiPost } from "../../lib/studio/client";
 import { IMAGE_MAX_BYTES, gatewayImgCrossOrigin, ipfsToHttp } from "../../lib/studio/ipfs";
 import { MAX_SUPPLY, MIN_SUPPLY } from "../../lib/studio/config";
 import type { Application, CollectionKind } from "../../lib/studio/repo";
 import { MAX_MINT_DAYS, MIN_MINT_DAYS } from "../../lib/studio/validation";
 import { Paper } from "../shell/Paper";
+import { PhaseEditor, draftsToPayload, newDraft, type PhaseDraft } from "./PhaseEditor";
+import { PhaseSummary } from "./PhaseSummary";
 import { useStudioAuth } from "./useStudioAuth";
 
 const inputClass =
@@ -44,7 +46,10 @@ function StatusChip({ status }: { status: Application["status"] }) {
 
 function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
   const tokens = networkConfig.stockTokens;
-  const dropsOpen = networkConfig.dropFactory !== null;
+  // Fazli fabrikalar kuruluysa yeni basvurular fazlidir (fiyat ve sure fazlardan gelir).
+  const phased = phasesEnabled();
+  const dropsOpen = phased || networkConfig.dropFactory !== null;
+  const [drafts, setDrafts] = useState<PhaseDraft[]>(() => [newDraft()]);
   const [kind, setKind] = useState<CollectionKind>("edition");
   const [baseUri, setBaseUri] = useState("");
   const [mintDays, setMintDays] = useState("7");
@@ -110,13 +115,13 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
       symbol,
       description,
       supply: Number(supply),
-      mintPrice,
+      ...(phased ? { phases: draftsToPayload(drafts) } : { mintPrice }),
       paymentToken,
       acceptedTerms: accepted,
       imageUrl,
       kind,
       ...(kind === "drop"
-        ? { baseUri: baseUri.trim(), mintDays: Number(mintDays), acceptedHosting }
+        ? { baseUri: baseUri.trim(), acceptedHosting, ...(phased ? {} : { mintDays: Number(mintDays) }) }
         : {}),
     });
     setBusy(false);
@@ -134,6 +139,7 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
     setAccepted(false);
     setBaseUri("");
     setAcceptedHosting(false);
+    setDrafts([newDraft()]);
     setDone(true);
     onSubmitted();
   }
@@ -216,12 +222,16 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
         </label>
       </div>
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">
-          Mint price per NFT{token ? ` (in ${token.symbol})` : ""}
-        </span>
-        <input className={inputClass} inputMode="decimal" value={mintPrice} onChange={(e) => setMintPrice(e.target.value.trim())} placeholder="0.05" />
-      </label>
+      {phased ? (
+        <PhaseEditor drafts={drafts} onChange={setDrafts} allowNoEnd={kind === "edition"} tokenSymbol={token?.symbol ?? "token"} />
+      ) : (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">
+            Mint price per NFT{token ? ` (in ${token.symbol})` : ""}
+          </span>
+          <input className={inputClass} inputMode="decimal" value={mintPrice} onChange={(e) => setMintPrice(e.target.value.trim())} placeholder="0.05" />
+        </label>
+      )}
 
       {kind === "drop" && (
         <div className="flex flex-col gap-4 rounded-lg border border-zinc-400 bg-white/40 p-3">
@@ -242,6 +252,12 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
             </span>
           </label>
 
+          {phased ? (
+            <p className="text-xs text-zinc-600">
+              The mint ends when the last phase ends. Images are revealed after the collection sells out or the last
+              phase ends, whichever comes first. You reveal them yourself from the collection page.
+            </p>
+          ) : (
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">
               Mint duration in days ({MIN_MINT_DAYS} to {MAX_MINT_DAYS})
@@ -257,6 +273,7 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
               mint ends, whichever comes first. You reveal them yourself from the collection page.
             </span>
           </label>
+          )}
 
           <label className="flex items-start gap-2 text-xs text-zinc-700">
             <input type="checkbox" className="mt-0.5" checked={acceptedHosting} onChange={(e) => setAcceptedHosting(e.target.checked)} />
@@ -308,8 +325,10 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
         <input type="checkbox" className="mt-0.5" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
         <span>
           I confirm that I have the rights to the content of this collection and that it does not
-          contain anything illegal or infringing. I understand that supply, price and payment token
-          cannot be changed after approval.
+          contain anything illegal or infringing.{" "}
+          {phased
+            ? "I understand that supply and payment token cannot be changed after approval, and a mint phase can only be changed before it starts."
+            : "I understand that supply, price and payment token cannot be changed after approval."}
         </span>
       </label>
 
@@ -371,10 +390,11 @@ function MyApplications({ items, loading }: { items: Application[]; loading: boo
                 <StatusChip status={a.status} />
               </div>
               <p className="text-xs text-zinc-600">
-                {a.kind === "drop" ? "Unique NFTs" : "Single image"} · {a.supply.toLocaleString("en-US")} items,{" "}
-                {a.mintPrice} {tokenSymbol(a.paymentToken)} each
+                {a.kind === "drop" ? "Unique NFTs" : "Single image"} · {a.supply.toLocaleString("en-US")} items
+                {a.phases ? "" : `, ${a.mintPrice} ${tokenSymbol(a.paymentToken)} each`}
                 {a.kind === "drop" && a.mintDays ? ` · ${a.mintDays}-day mint` : ""}
               </p>
+              {a.phases && a.status === "pending" && <PhaseSummary phases={a.phases} tokenSymbol={tokenSymbol(a.paymentToken)} />}
               <p className="text-xs text-zinc-600">
                 Sent {new Date(a.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
               </p>
@@ -449,7 +469,14 @@ export function StudioApp() {
                 ? "Single image (every item shares one image) or unique NFTs (each item has its own image, revealed after the mint)."
                 : "One image for every item (edition). More formats come later."}
             </li>
-            <li>Supply, price and payment token are fixed after approval.</li>
+            {phasesEnabled() ? (
+              <li>Mint in phases (for example OG → WL → Public), each with its own price, wallet limit and optional allowlist.</li>
+            ) : null}
+            <li>
+              {phasesEnabled()
+                ? "Supply and payment token are fixed after approval. A phase can be edited until it starts."
+                : "Supply, price and payment token are fixed after approval."}
+            </li>
           </ul>
           {signedIn && session?.isAdmin && (
             <p className="mt-3 text-sm">

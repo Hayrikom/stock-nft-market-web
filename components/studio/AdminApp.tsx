@@ -6,7 +6,14 @@ import { parseUnits } from "viem";
 import type { Address } from "viem";
 import { useChains, useReadContract } from "wagmi";
 import { EXPECTED_CHAIN, isExpectedChain, networkConfig } from "../../config/chains";
-import { dropFactoryAbi, marketplaceAdminAbi, studioFactoryAbi } from "../../config/studioAbis";
+import {
+  dropFactoryAbi,
+  marketplaceAdminAbi,
+  phasedDropFactoryAbi,
+  phasedEditionFactoryAbi,
+  studioFactoryAbi,
+} from "../../config/studioAbis";
+import { toChainPhase } from "../../lib/studio/phases";
 import { anyUriToHttp, gatewayImgCrossOrigin, ipfsToHttp } from "../../lib/studio/ipfs";
 import { useTokenMetadata } from "../../lib/studio/tokenMetadata";
 import { apiGet, apiPost } from "../../lib/studio/client";
@@ -14,6 +21,7 @@ import type { Application } from "../../lib/studio/repo";
 import { useTxFlow } from "../../lib/useTxFlow";
 import { StatusLine, isBusy } from "../ListNftForm";
 import { Paper } from "../shell/Paper";
+import { PhaseSummary } from "./PhaseSummary";
 import { useStudioAuth } from "./useStudioAuth";
 
 const primaryButton =
@@ -135,8 +143,18 @@ function PendingCard({
 }) {
   const [targetChain] = useChains();
   const isDrop = app.kind === "drop";
-  const factory = isDrop ? networkConfig.dropFactory : networkConfig.studioFactory;
+  const phases = app.phases;
+  const factory = phases
+    ? isDrop
+      ? networkConfig.phasedDropFactory
+      : networkConfig.phasedEditionFactory
+    : isDrop
+      ? networkConfig.dropFactory
+      : networkConfig.studioFactory;
   const token = tokenOf(app.paymentToken);
+  // Fazli basvuruda bitmis bir faz varsa kontrat olusturmayi reddeder; yaratici yeni tarihlerle basvurmali.
+  const [nowSec] = useState(() => Math.floor(Date.now() / 1000)); // kart acildigi an
+  const expiredPhase = phases?.find((p) => p.end !== null && p.end <= nowSec + 5 * 60) ?? null;
   const [samplesOk, setSamplesOk] = useState(false);
 
   const [rejecting, setRejecting] = useState(false);
@@ -191,6 +209,57 @@ function PendingCard({
         return;
       }
       metadataURI = pinned.data.metadataUri;
+    }
+
+    if (phases) {
+      if (expiredPhase) {
+        setMessage(`Phase "${expiredPhase.name}" has already ended. Reject and ask the creator for new dates.`);
+        return;
+      }
+      const chainPhases = phases.map((p) => toChainPhase(p, token.decimals));
+      if (isDrop) {
+        if (!app.baseUri || !app.imageUrl) {
+          setMessage("This drop application is incomplete.");
+          return;
+        }
+        createTx.write.mutate({
+          address: factory,
+          abi: phasedDropFactoryAbi,
+          functionName: "createDrop",
+          args: [
+            {
+              name: app.name,
+              symbol: app.symbol,
+              baseURI: app.baseUri,
+              hiddenURI: metadataURI,
+              creator: app.creator as Address,
+              paymentToken: token.address,
+              maxSupply: BigInt(app.supply),
+              phases: chainPhases,
+            },
+          ],
+          chainId: targetChain.id,
+        });
+        return;
+      }
+      createTx.write.mutate({
+        address: factory,
+        abi: phasedEditionFactoryAbi,
+        functionName: "createCollection",
+        args: [
+          {
+            name: app.name,
+            symbol: app.symbol,
+            metadataURI,
+            creator: app.creator as Address,
+            paymentToken: token.address,
+            maxSupply: BigInt(app.supply),
+            phases: chainPhases,
+          },
+        ],
+        chainId: targetChain.id,
+      });
+      return;
     }
 
     if (isDrop) {
@@ -282,16 +351,26 @@ function PendingCard({
       <p className="whitespace-pre-wrap break-words rounded bg-black/5 p-2 text-xs">{app.description}</p>
       <p className="text-xs">
         Type: <b>{isDrop ? "Unique NFTs (drop)" : "Single image"}</b>
-        {isDrop && app.mintDays ? (
+        {phases ? <> · <b>{phases.length}</b> mint phase{phases.length === 1 ? "" : "s"}</> : null}
+        {isDrop ? (
           <>
-            {" "}· <b>{app.mintDays}-day</b> mint, starting at approval. Image above is the hidden (pre-reveal) image.
+            {app.mintDays ? <> · <b>{app.mintDays}-day</b> mint, starting at approval.</> : null} Image above is the
+            hidden (pre-reveal) image.
             {app.hostingAcceptedAt ? " Folder hosting confirmed." : " No hosting confirmation on record."}
           </>
         ) : null}
       </p>
       {isDrop && app.baseUri && <DropSamples baseUri={app.baseUri} supply={app.supply} onReady={setSamplesOk} />}
+      {phases && <PhaseSummary phases={phases} tokenSymbol={token?.symbol ?? "?"} />}
+      {expiredPhase && (
+        <p className="text-xs text-red-700">
+          Phase &quot;{expiredPhase.name}&quot; has already ended (or ends within 5 minutes). The collection cannot be
+          created with these dates; reject and ask the creator to apply again.
+        </p>
+      )}
       <p className="text-xs">
-        <b>{app.supply.toLocaleString("en-US")}</b> items at <b>{app.mintPrice} {token?.symbol ?? "?"}</b> each.
+        <b>{app.supply.toLocaleString("en-US")}</b> items
+        {phases ? "." : <> at <b>{app.mintPrice} {token?.symbol ?? "?"}</b> each.</>}
         {app.termsAcceptedAt
           ? ` Rights confirmation accepted ${new Date(app.termsAcceptedAt).toLocaleString("en-US")}.`
           : " No rights confirmation on record."}
@@ -306,7 +385,9 @@ function PendingCard({
       <div className="flex flex-wrap gap-2">
         <button
           className={primaryButton}
-          disabled={!adminReady || !factory || !token || busy || createTx.status === "confirmed" || (isDrop && !samplesOk)}
+          disabled={
+            !adminReady || !factory || !token || busy || createTx.status === "confirmed" || (isDrop && !samplesOk) || expiredPhase !== null
+          }
           onClick={handleCreate}
         >
           {isBusy(createTx.status) ? "Waiting..." : isDrop ? "Approve and create drop" : "Approve and create collection"}

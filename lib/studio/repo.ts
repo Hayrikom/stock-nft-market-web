@@ -1,6 +1,7 @@
 import { MAX_PENDING_PER_CREATOR } from "./config";
 import type { Sql } from "./db";
 import type { ApplicationInput } from "./validation";
+import { readStoredPhases, type StoredPhase } from "./phases";
 
 export type ApplicationStatus = "pending" | "approved" | "rejected";
 export type CollectionKind = "edition" | "drop";
@@ -24,6 +25,7 @@ export type Application = {
   baseUri: string | null; // sadece drop: ipfs://<cid>/ klasoru
   mintDays: number | null; // sadece drop: mint suresi (gun), onay aninda baslar
   hostingAcceptedAt: string | null;
+  phases: StoredPhase[] | null; // fazli basvuru (yeni fabrikalar); null: eski, fazsiz basvuru
   createdAt: string;
   decidedAt: string | null;
 };
@@ -53,6 +55,7 @@ function toApplication(row: Record<string, unknown>): Application {
     baseUri: row.base_uri === null || row.base_uri === undefined ? null : String(row.base_uri),
     mintDays: row.mint_days === null || row.mint_days === undefined ? null : Number(row.mint_days),
     hostingAcceptedAt: toIso(row.hosting_accepted_at),
+    phases: readStoredPhases(row.phases),
     createdAt: toIso(row.created_at) as string,
     decidedAt: toIso(row.decided_at),
   };
@@ -81,8 +84,14 @@ export async function createApplication(
   input: ApplicationInput
 ): Promise<Application | null> {
   // Tek gorselli basvurular eski sutunlarla kaydedilir (drop sutunlari eklenmemis veritabaninda da calisir).
-  const rows =
-    input.kind === "drop"
+  const phasesJson = input.phases ? JSON.stringify(input.phases) : null;
+  const rows = input.phases
+    ? await sql`
+    insert into studio_applications (creator, name, symbol, description, supply, mint_price, payment_token, image_url, terms_accepted_at, kind, base_uri, mint_days, hosting_accepted_at, phases)
+    select ${creator}, ${input.name}, ${input.symbol}, ${input.description}, ${input.supply}, ${input.mintPrice}, ${input.paymentToken}, ${input.imageUrl}, now(), ${input.kind}, ${input.baseUri}, null, ${input.kind === "drop" ? new Date() : null}, ${phasesJson}::jsonb
+    where (select count(*) from studio_applications where creator = ${creator} and status = 'pending') < ${MAX_PENDING_PER_CREATOR}
+    returning *`
+    : input.kind === "drop"
       ? await sql`
     insert into studio_applications (creator, name, symbol, description, supply, mint_price, payment_token, image_url, terms_accepted_at, kind, base_uri, mint_days, hosting_accepted_at)
     select ${creator}, ${input.name}, ${input.symbol}, ${input.description}, ${input.supply}, ${input.mintPrice}, ${input.paymentToken}, ${input.imageUrl}, now(), 'drop', ${input.baseUri}, ${input.mintDays}, now()
@@ -182,4 +191,28 @@ export async function setMetadataUriOnce(sql: Sql, id: string, uri: string): Pro
     where id = ${id} and status = 'pending'
     returning *`;
   return rows.length === 1 ? toApplication(rows[0]) : null;
+}
+
+// ---------- Izin listeleri (mint fazlari) ----------
+
+// Listeyi kokuyle kaydeder. Ayni kok zaten varsa (ayni liste) dokunulmaz.
+export async function saveAllowlist(sql: Sql, root: string, addresses: string[], creator: string): Promise<void> {
+  await sql`
+    insert into studio_allowlists (root, addresses, size, created_by)
+    values (${root.toLowerCase()}, ${addresses}::text[], ${addresses.length}, ${creator})
+    on conflict (root) do nothing`;
+}
+
+export async function getAllowlist(sql: Sql, root: string): Promise<string[] | null> {
+  const rows = await sql`select addresses from studio_allowlists where root = ${root.toLowerCase()}`;
+  if (rows.length !== 1) return null;
+  const value = rows[0].addresses;
+  return Array.isArray(value) ? value.map(String) : null;
+}
+
+// Son bir saatte bu cuzdanin kaydettigi liste sayisi
+export async function countRecentAllowlists(sql: Sql, creator: string): Promise<number> {
+  const rows =
+    await sql`select count(*)::int as n from studio_allowlists where created_by = ${creator} and created_at > now() - interval '1 hour'`;
+  return Number(rows[0]?.n ?? 0);
 }

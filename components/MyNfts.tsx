@@ -476,7 +476,14 @@ export function MyNfts() {
 
   const marketplace = networkConfig.marketplace;
 
-  if (!marketplace || (!networkConfig.demoNft && !networkConfig.studioFactory && !networkConfig.dropFactory)) {
+  if (
+    !marketplace ||
+    (!networkConfig.demoNft &&
+      !networkConfig.studioFactory &&
+      !networkConfig.dropFactory &&
+      !networkConfig.phasedEditionFactory &&
+      !networkConfig.phasedDropFactory)
+  ) {
     return (
       <Paper pin="yellow" className="max-w-md rotate-1">
         <h2 className="font-mono text-lg font-bold">My NFTs</h2>

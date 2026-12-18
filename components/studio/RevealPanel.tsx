@@ -5,6 +5,7 @@ import type { Address } from "viem";
 import { useBlockNumber, useChains, useConnection, useReadContract } from "wagmi";
 import { isExpectedChain, networkConfig } from "../../config/chains";
 import { dropCollectionAbi, dropFactoryAbi } from "../../config/studioAbis";
+import { usePhasedCollection } from "../../lib/studio/usePhasedCollection";
 import { useTxFlow } from "../../lib/useTxFlow";
 import { StatusLine, isBusy } from "../ListNftForm";
 import { Paper } from "../shell/Paper";
@@ -37,17 +38,21 @@ function useNowSeconds(): number {
 export function RevealPanel({ contract }: { contract: Address }) {
   const connection = useConnection();
   const [targetChain] = useChains();
-  const factory = networkConfig.dropFactory;
+  const oldFactory = networkConfig.dropFactory;
   const now = useNowSeconds();
 
-  const isDrop = useReadContract({
-    address: factory ?? undefined,
+  const isOldDrop = useReadContract({
+    address: oldFactory ?? undefined,
     abi: dropFactoryAbi,
     functionName: "isCollection",
     args: [contract],
-    query: { enabled: factory !== null },
+    query: { enabled: oldFactory !== null },
   });
-  const enabled = isDrop.data === true;
+  // Fazli drop'larin acilisi ayni sekilde calisir (ayni fonksiyonlar); sadece fabrika farkli.
+  const phased = usePhasedCollection(contract);
+  const isPhasedDrop = phased.kind === "drop";
+  const factory = isPhasedDrop ? networkConfig.phasedDropFactory : oldFactory;
+  const enabled = isOldDrop.data === true || isPhasedDrop;
 
   const read = { address: contract, abi: dropCollectionAbi, query: { enabled, refetchInterval: 10_000 } } as const;
   const revealed = useReadContract({ ...read, functionName: "revealed" });

@@ -13,7 +13,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ address: strin
     const app = await getApprovedByCollection(getSql(), address.toLowerCase());
     if (!app) return errorResponse(404, "Not found.");
     return jsonResponse(
-      { name: app.name, description: app.description, imageUrl: app.imageUrl, kind: app.kind },
+      {
+        name: app.name,
+        description: app.description,
+        imageUrl: app.imageUrl,
+        kind: app.kind,
+        // Faz adlari sadece veritabaninda (kontrat sadece numara bilir)
+        phaseNames: app.phases ? app.phases.map((p) => p.name) : [],
+      },
       200,
       { "cache-control": "public, max-age=60" }
     );

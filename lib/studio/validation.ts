@@ -2,6 +2,7 @@ import { isAddress, parseUnits } from "viem";
 import { networkConfig } from "../../config/chains";
 import { MAX_SUPPLY, MIN_SUPPLY } from "./config";
 import { isIpfsFolderUri, isIpfsUri } from "./ipfs";
+import { validatePhasesInput, type AllowlistToSave, type StoredPhase } from "./phases";
 import type { CollectionKind } from "./repo";
 
 export type ApplicationInput = {
@@ -14,7 +15,9 @@ export type ApplicationInput = {
   imageUrl: string; // ipfs://<cid> (Studio yuklemesinden). Drop'ta: acilisa kadar gosterilen gizli gorsel
   kind: CollectionKind;
   baseUri: string | null; // sadece drop: yaraticinin IPFS klasoru (ipfs://<cid>/)
-  mintDays: number | null; // sadece drop: mint suresi (1 - 365 gun)
+  mintDays: number | null; // sadece drop (fazsiz): mint suresi (1 - 365 gun)
+  phases: StoredPhase[] | null; // fazli basvuru: mint fazlari (fiyatlar ve zamanlar burada)
+  allowlists: AllowlistToSave[]; // fazlardaki izin listeleri (kaydedilecek)
 };
 
 export const MIN_MINT_DAYS = 1;
@@ -32,7 +35,11 @@ function asString(value: unknown): string {
 }
 
 // Basvuru formundan gelen veriyi dogrular. Sunucu, istemciye guvenmez: tum kurallar burada tekrar kontrol edilir.
-export function validateApplicationInput(raw: unknown): ValidationResult {
+// phased: yeni (fazli) basvuru mu? O zaman fiyat ve mint suresi fazlardan gelir.
+export function validateApplicationInput(
+  raw: unknown,
+  opts: { phased: boolean; nowSec?: number } = { phased: false }
+): ValidationResult {
   const errors: string[] = [];
   const body = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
 
@@ -86,7 +93,9 @@ export function validateApplicationInput(raw: unknown): ValidationResult {
       baseUri = folder;
     }
     const days = body.mintDays;
-    if (typeof days !== "number" || !Number.isInteger(days) || days < MIN_MINT_DAYS || days > MAX_MINT_DAYS) {
+    if (opts.phased) {
+      // fazli drop'ta mint bitisi son fazin bitisidir
+    } else if (typeof days !== "number" || !Number.isInteger(days) || days < MIN_MINT_DAYS || days > MAX_MINT_DAYS) {
       errors.push(`Mint duration must be a whole number of days between ${MIN_MINT_DAYS} and ${MAX_MINT_DAYS}.`);
     } else {
       mintDays = days;
@@ -103,9 +112,27 @@ export function validateApplicationInput(raw: unknown): ValidationResult {
     : undefined;
   if (!token) errors.push("Payment token is not supported.");
 
-  // Mint fiyati: sadece sayi, tokenin ondalik basamak sayisini asmayan ve sifirdan buyuk
-  const mintPrice = asString(body.mintPrice);
-  if (token) {
+  // Fazli basvuru: fiyatlar, limitler, zamanlar ve izin listeleri fazlardan gelir.
+  let phases: StoredPhase[] | null = null;
+  let allowlists: AllowlistToSave[] = [];
+  let mintPrice = asString(body.mintPrice);
+  if (opts.phased && token) {
+    const result = validatePhasesInput(body.phases, {
+      kind,
+      decimals: token.decimals,
+      nowSec: opts.nowSec ?? Math.floor(Date.now() / 1000),
+    });
+    if (!result.ok) {
+      errors.push(...result.errors);
+    } else {
+      phases = result.phases;
+      allowlists = result.lists;
+      mintPrice = result.phases[result.phases.length - 1].price; // eski sutun icin: son fazin fiyati
+    }
+  }
+
+  // Mint fiyati (fazsiz basvuru): sadece sayi, tokenin ondalik basamak sayisini asmayan ve sifirdan buyuk
+  if (token && !opts.phased) {
     const fraction = (mintPrice.split(".")[1] ?? "").length;
     let valid =
       /^\d+(\.\d+)?$/.test(mintPrice) && mintPrice.length <= 30 && fraction <= token.decimals;
@@ -136,7 +163,9 @@ export function validateApplicationInput(raw: unknown): ValidationResult {
       imageUrl,
       kind,
       baseUri,
-      mintDays,
+      mintDays: opts.phased ? null : mintDays,
+      phases,
+      allowlists,
     },
   };
 }
