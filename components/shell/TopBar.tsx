@@ -1,6 +1,7 @@
 import { ConnectWallet } from "../ConnectWallet";
 import { Logo } from "./Logo";
 import { NetworkBadge } from "./NetworkBadge";
+import { SearchBox } from "./SearchBox";
 
 // Not: bilerek "sticky" degil. Cuzdan pencereleri bu cubugun icinde acildigi icin,
 // sticky olsaydi pencere sayfa ogelerinin arkasinda kalabilirdi.
@@ -12,13 +13,7 @@ export function TopBar() {
       </div>
 
       <div className="hidden min-w-0 flex-1 md:block">
-        <input
-          type="search"
-          disabled
-          placeholder="Search collections, NFTs... (coming soon)"
-          aria-label="Search (coming soon)"
-          className="w-full max-w-md cursor-not-allowed rounded-full bg-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/45"
-        />
+        <SearchBox />
       </div>
 
       <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
