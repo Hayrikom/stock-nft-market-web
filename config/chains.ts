@@ -104,8 +104,9 @@ const mainnet: NetworkConfig = {
   studioFactory: "0x370B1347D5c22A19aBEf6d1000991c37886E0921",
   // DropFactory, 17 Aralik 2026; VerifyDropFactory.s.sol "All checks passed."
   dropFactory: "0x2cCc46A2569763D7bE3cE70D586AEF26816882Da",
-  phasedEditionFactory: null,
-  phasedDropFactory: null,
+  // Fazli fabrikalar, 19 Aralik 2026; VerifyPhasedFactories.s.sol "All checks passed."
+  phasedEditionFactory: "0x532767D0c8BfAe4a60adf2D26746ECa6708175A2",
+  phasedDropFactory: "0x426Bee525FD824AF4a485d9d05eCdBD6A5472661",
 };
 
 const EXPECTED_CHAIN_ID: Record<AppEnv, number> = {
