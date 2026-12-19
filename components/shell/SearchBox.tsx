@@ -143,7 +143,7 @@ export function SearchBox() {
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        placeholder="Search collections, NFTs (STOOCK #12) or address"
+        placeholder="Search collections, NFTs or address"
         aria-label="Search collections and NFTs"
         role="combobox"
         aria-expanded={showPanel}
