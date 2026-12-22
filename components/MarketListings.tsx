@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import type { Address } from "viem";
 import { useReadContract } from "wagmi";
@@ -11,6 +12,7 @@ import type { Listing } from "../lib/useActiveListings";
 import { useAvailableListings } from "../lib/useAvailableListings";
 import { quoteFor, useTokenPrices } from "../lib/useTokenPrices";
 import type { PricesResponse } from "../lib/useTokenPrices";
+import { LIVELY_BOARD } from "../config/effects";
 import { CollectionCard } from "./CollectionCard";
 import { Paper } from "./shell/Paper";
 
@@ -94,6 +96,21 @@ function groupByCollection(listings: Listing[], prices: PricesResponse | undefin
   return Array.from(map.values()).sort((a, b) => (a.newest < b.newest ? 1 : a.newest > b.newest ? -1 : 0));
 }
 
+// Az koleksiyon varken bos kalan yere tebesirle cizilmis cerceve: Studio'ya cagri.
+function EmptySpot() {
+  return (
+    <li className="rotate-1">
+      <Link
+        href="/studio"
+        className="flex h-full min-h-48 flex-col items-center justify-center gap-1 rounded border-[3px] border-dashed border-white/50 p-4 text-center text-white/85 transition-colors hover:border-white hover:text-white"
+      >
+        <span className="font-hand text-3xl leading-none">Your collection here?</span>
+        <span className="text-xs">Apply in the Studio</span>
+      </Link>
+    </li>
+  );
+}
+
 function ListingsContent({ marketplace }: { marketplace: Address }) {
   const { listings, loading } = useActiveListings(marketplace);
   const { available, checking } = useAvailableListings(listings, marketplace);
@@ -133,6 +150,7 @@ function ListingsContent({ marketplace }: { marketplace: Address }) {
             index={index}
           />
         ))}
+        {LIVELY_BOARD && !busy && collections.length < 5 && <EmptySpot />}
       </ul>
     </div>
   );

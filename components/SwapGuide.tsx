@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { APP_ENV } from "../config/chains";
 import { MAINNET_SITE_URL } from "../config/links";
-import { lookFor } from "../lib/look";
+import { lookFor, swayFor } from "../lib/look";
 import { Paper } from "./shell/Paper";
 
 // Swap sayfasi: Stoock kendisi takas yapmaz. Coinbase hisse tokenlarini destekleyen
@@ -58,10 +58,12 @@ export function SwapGuide() {
       <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
         {VENUES.map((v, index) => {
           const look = lookFor(BigInt(index));
+          const sway = swayFor(index);
           return (
             <li
               key={v.name}
-              className={`pin ${look.pin} relative bg-[#fdfcf8] shadow-[0_8px_18px_rgba(15,35,65,0.32)] transition-transform hover:rotate-0 ${look.tilt}`}
+              className={`pin ${look.pin} relative bg-[#fdfcf8] shadow-[0_8px_18px_rgba(15,35,65,0.32)] transition-transform hover:rotate-0 ${look.tilt} ${sway.className}`}
+              style={sway.style}
             >
               <a href={v.href} target="_blank" rel="noopener noreferrer" className="block p-2.5 pb-3">
                 <div className="flex aspect-square items-center justify-center" style={{ backgroundColor: v.bg }}>

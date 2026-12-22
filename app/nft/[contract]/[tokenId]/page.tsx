@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
@@ -13,6 +13,7 @@ import { Paper } from "../../../../components/shell/Paper";
 import { TokenImage } from "../../../../components/studio/TokenImage";
 import { nftAbi } from "../../../../config/abis";
 import { findStockToken, networkConfig } from "../../../../config/chains";
+import { LIVELY_BOARD } from "../../../../config/effects";
 import { formatAmount, shortenAddress } from "../../../../lib/format";
 import { gradientFor } from "../../../../lib/look";
 import { useActiveListings } from "../../../../lib/useActiveListings";
@@ -61,6 +62,15 @@ function NftDetail({
   // (ilan listesini bilerek yenilemiyoruz: islem sonucu ekranda gorunmeye devam etsin).
   const { refetch: refetchOwner } = owner;
 
+  // Satin alma onaylaninca fotografa SOLD damgasi vurulur (telefonda fotograf yukarida kaldiysa oraya kayar).
+  const [sold, setSold] = useState(false);
+  const photo = useRef<HTMLDivElement>(null);
+  function stampSold() {
+    if (!LIVELY_BOARD) return;
+    setSold(true);
+    photo.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 pt-2">
       <Link
@@ -72,7 +82,10 @@ function NftDetail({
 
       <div className="grid gap-8 md:grid-cols-2 md:items-start">
         {/* ---------- Buyuk polaroid ---------- */}
-        <div className="pin pin-red relative -rotate-1 bg-[#fdfcf8] p-3 pb-6 shadow-[0_10px_22px_rgba(15,35,65,0.35)]">
+        <div
+          ref={photo}
+          className={`pin pin-red relative -rotate-1 bg-[#fdfcf8] p-3 pb-6 shadow-[0_10px_22px_rgba(15,35,65,0.35)] ${sold ? "stamped" : "sway"}`}
+        >
           <TokenImage
             address={contract}
             tokenId={tokenId}
@@ -89,6 +102,11 @@ function NftDetail({
             }
           />
           <p className="font-hand mt-3 px-1 text-3xl leading-tight">{title}</p>
+          {sold && (
+            <span aria-hidden className="sold-stamp">
+              SOLD
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col gap-8">
@@ -114,6 +132,7 @@ function NftDetail({
                   onChanged={() => {
                     refetchOwner();
                   }}
+                  onBought={stampSold}
                 />
               </div>
             ) : (

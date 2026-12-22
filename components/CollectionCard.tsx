@@ -6,7 +6,7 @@ import { useReadContract } from "wagmi";
 import { nftAbi } from "../config/abis";
 import { findStockToken } from "../config/chains";
 import { formatAmount } from "../lib/format";
-import { gradientFor, lookFor } from "../lib/look";
+import { gradientFor, lookFor, swayFor } from "../lib/look";
 import type { Listing } from "../lib/useActiveListings";
 import { CollectionImage } from "./studio/CollectionImage";
 
@@ -28,11 +28,13 @@ export function CollectionCard({
   });
   const token = findStockToken(floor.paymentToken);
   const look = lookFor(BigInt(index));
+  const sway = swayFor(index);
   const title = name.data ?? "Collection";
 
   return (
     <li
-      className={`pin ${look.pin} relative bg-[#fdfcf8] shadow-[0_8px_18px_rgba(15,35,65,0.32)] transition-transform hover:rotate-0 ${look.tilt}`}
+      className={`pin ${look.pin} relative bg-[#fdfcf8] shadow-[0_8px_18px_rgba(15,35,65,0.32)] transition-transform hover:rotate-0 ${look.tilt} ${sway.className}`}
+      style={sway.style}
     >
       <Link href={`/collection/${collection}`} className="block p-2.5 pb-3">
         <CollectionImage

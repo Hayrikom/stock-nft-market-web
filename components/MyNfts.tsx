@@ -15,7 +15,7 @@ import {
   networkConfig,
 } from "../config/chains";
 import { formatAmount } from "../lib/format";
-import { gradientFor, lookFor } from "../lib/look";
+import { gradientFor, lookFor, swayFor } from "../lib/look";
 import { CollectionImage } from "./studio/CollectionImage";
 import { TokenImage } from "./studio/TokenImage";
 import { useActiveListings } from "../lib/useActiveListings";
@@ -233,11 +233,15 @@ function OwnedCollectionCard({
   onOpen: () => void;
 }) {
   const look = lookFor(BigInt(index));
+  const sway = swayFor(index);
   const count = group.tokens.length;
   const sheet = "absolute inset-0 bg-[#fdfcf8] shadow-[0_6px_14px_rgba(15,35,65,0.28)]";
 
   return (
-    <li className={`relative isolate transition-transform hover:rotate-0 ${look.tilt}`}>
+    <li
+      className={`relative isolate transition-transform hover:rotate-0 ${look.tilt} ${sway.className}`}
+      style={sway.style}
+    >
       {count > 1 && <div aria-hidden className={`${sheet} -z-10 translate-x-2 translate-y-2 rotate-3`} />}
       {count > 2 && <div aria-hidden className={`${sheet} -z-20 translate-x-4 translate-y-3 rotate-6`} />}
       <button

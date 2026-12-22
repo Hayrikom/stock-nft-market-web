@@ -29,10 +29,12 @@ export function ListingActions({
   listing,
   marketplace,
   onChanged,
+  onBought,
 }: {
   listing: Listing;
   marketplace: Address;
   onChanged?: () => void;
+  onBought?: () => void; // sadece satin alma onaylaninca
 }) {
   const config = useConfig();
   const connection = useConnection();
@@ -78,12 +80,15 @@ export function ListingActions({
 
   // Satin alma ya da iptal onaylaninca ust sayfayi haberdar et
   const onChangedRef = useRef(onChanged);
+  const onBoughtRef = useRef(onBought);
   useEffect(() => {
     onChangedRef.current = onChanged;
+    onBoughtRef.current = onBought;
   });
   useEffect(() => {
     if (buyTx.status === "confirmed" || cancelTx.status === "confirmed") {
       onChangedRef.current?.();
+      if (buyTx.status === "confirmed") onBoughtRef.current?.();
     }
   }, [buyTx.status, cancelTx.status]);
 

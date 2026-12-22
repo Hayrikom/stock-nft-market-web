@@ -6,7 +6,9 @@ import { Logo } from "../components/shell/Logo";
 import { MainnetBanner } from "../components/shell/MainnetBanner";
 import { NavLinks } from "../components/shell/NavLinks";
 import { SiteNotes } from "../components/shell/SiteNotes";
+import { StockTicker } from "../components/shell/StockTicker";
 import { TopBar } from "../components/shell/TopBar";
+import { LIVELY_BOARD } from "../config/effects";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -57,7 +59,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${spaceMono.variable} ${caveat.variable} antialiased`}
+        className={`${geistSans.variable} ${spaceMono.variable} ${caveat.variable} antialiased ${LIVELY_BOARD ? "lively" : ""}`}
       >
         <Providers>
           <div className="flex min-h-screen">
@@ -69,6 +71,7 @@ export default function RootLayout({
             <div className="flex min-w-0 flex-1 flex-col">
               <MainnetBanner />
               <TopBar />
+              <StockTicker />
               <main className="board flex-1 overflow-x-clip p-4 pb-24 sm:p-8 md:pb-8">
                 {children}
                 <SiteNotes />

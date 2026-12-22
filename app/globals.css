@@ -97,3 +97,101 @@ body {
 .topbar-wallet button:not([role="dialog"] button):hover {
   background-color: #3b74ff;
 }
+
+/* ---------- Pano hareketleri (sadece body.lively iken; config/effects.ts) ---------- */
+
+/* Raptiyeden asili kart: donme noktasi raptiyenin ortasi, boylece raptiye yerinde durur */
+.lively .sway {
+  transform-origin: calc(var(--pin-x, 48%) + 11px) -1px;
+  animation: sway 5.5s ease-in-out var(--sway-delay, 0s) infinite alternate;
+}
+.lively .sway:hover {
+  animation:
+    sway 5.5s ease-in-out var(--sway-delay, 0s) infinite alternate,
+    nudge 1.6s ease-out;
+  animation-composition: add;
+}
+@keyframes sway {
+  from { transform: rotate(-1.1deg); }
+  to { transform: rotate(1.1deg); }
+}
+@keyframes nudge {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(4deg); }
+  38% { transform: rotate(-3deg); }
+  62% { transform: rotate(1.8deg); }
+  82% { transform: rotate(-0.8deg); }
+}
+
+/* Borsa seridi: bir grup tam genisligi kadar kayar, sonra siradaki gruba gecilir */
+.ticker-track {
+  animation: ticker 60s linear forwards;
+}
+.ticker-window:hover .ticker-track {
+  animation-play-state: paused;
+}
+@keyframes ticker {
+  to { transform: translateX(-100%); }
+}
+
+/* Tebesir cizimleri: cizgiler sirayla cizilir */
+.chalk path {
+  stroke-dasharray: 1;
+  animation: chalk 1.1s ease-out var(--chalk-delay, 0s) backwards;
+}
+.chalk path:nth-child(n + 2) { animation-delay: calc(var(--chalk-delay, 0s) + 0.5s); }
+.chalk path:nth-child(n + 3) { animation-delay: calc(var(--chalk-delay, 0s) + 0.9s); }
+@keyframes chalk {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  10% { opacity: 1; }
+}
+.lively .motto {
+  animation: write 1.4s ease-out backwards;
+}
+@keyframes write {
+  from { clip-path: inset(-20% 100% -20% -5%); }
+  to { clip-path: inset(-20% -5% -20% -5%); }
+}
+
+/* Satin alma damgasi */
+.sold-stamp {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  padding: 0.1em 0.45em;
+  border: 6px double #c22f2f;
+  border-radius: 8px;
+  background: rgba(253, 252, 248, 0.86);
+  color: #c22f2f;
+  font: 700 clamp(2.5rem, 9vw, 4.5rem) / 1.1 var(--font-space-mono), monospace;
+  letter-spacing: 0.06em;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  animation: stamp 0.35s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+@keyframes stamp {
+  from { transform: translate(-50%, -50%) rotate(-14deg) scale(3); opacity: 0; }
+}
+.stamped {
+  animation: thud 0.35s ease-out 0.2s;
+}
+@keyframes thud {
+  30% { transform: translateY(4px) rotate(0.8deg); }
+  65% { transform: translateY(-1px) rotate(-0.4deg); }
+}
+
+/* Cihazinda "hareketi azalt" acik olanlar: hicbir sey oynamaz; serit elle kaydirilir */
+@media (prefers-reduced-motion: reduce) {
+  .lively .sway,
+  .lively .sway:hover,
+  .lively .motto,
+  .ticker-track,
+  .chalk path,
+  .sold-stamp,
+  .stamped {
+    animation: none !important;
+  }
+  .ticker-window {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

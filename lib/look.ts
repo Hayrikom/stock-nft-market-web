@@ -16,6 +16,12 @@ export function gradientFor(tokenId: bigint): string {
   return GRADIENTS[Number(tokenId % BigInt(GRADIENTS.length))];
 }
 
+// Raptiyeden asili gibi hafifce sallanma (globals.css: .sway). Kartlar ayni anda sallanmasin diye
+// her kart farkli bir andan baslar.
+export function swayFor(index: number): { className: string; style: Record<string, string> } {
+  return { className: "sway", style: { "--sway-delay": `${-((index * 1.7) % 5.5)}s` } };
+}
+
 export function lookFor(id: bigint): { tilt: string; pin: string } {
   const index = Number(id % BigInt(TILTS.length));
   return { tilt: TILTS[index], pin: PINS[index] };

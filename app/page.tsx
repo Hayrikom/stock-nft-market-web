@@ -1,4 +1,5 @@
 import { MarketListings, MarketplaceNote } from "../components/MarketListings";
+import { ArrowToCards, MarginDoodles, Motto } from "../components/home/Doodles";
 import { LaunchesNote } from "../components/home/LaunchesNote";
 import { StockTokensPanel } from "../components/home/StockTokensPanel";
 import { TopCollections } from "../components/home/TopCollections";
@@ -9,7 +10,8 @@ import { Paper } from "../components/shell/Paper";
 // Telefonda hepsi alt alta: hero, Stock Tokens, Marketplace, polaroidler, Launches, Top Collections.
 export default function Home() {
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-8 pt-2 lg:grid-cols-[1fr_20rem] lg:items-start">
+    <div className="relative mx-auto grid w-full max-w-5xl gap-8 pt-2 lg:grid-cols-[1fr_20rem] lg:items-start">
+      <MarginDoodles />
       <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-1">
         <Paper pin="red" tape className="-rotate-1">
           <h1 className="font-mono text-2xl font-bold tracking-tight sm:text-3xl">
@@ -21,17 +23,16 @@ export default function Home() {
             move directly between buyer and seller.
           </p>
         </Paper>
-        <p className="font-hand -rotate-2 text-3xl text-white/90 sm:ml-6">
-          Collect. Trade.
-        </p>
+        <Motto />
       </div>
 
       <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <StockTokensPanel />
       </div>
 
-      <div className="lg:col-start-1 lg:row-start-2">
+      <div className="relative lg:col-start-1 lg:row-start-2">
         <MarketplaceNote />
+        <ArrowToCards />
       </div>
 
       <div className="lg:col-span-2 lg:row-start-3">
