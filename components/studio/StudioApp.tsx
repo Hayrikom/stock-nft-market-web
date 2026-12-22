@@ -9,6 +9,7 @@ import { IMAGE_MAX_BYTES, gatewayImgCrossOrigin, ipfsToHttp } from "../../lib/st
 import { MAX_SUPPLY, MIN_SUPPLY } from "../../lib/studio/config";
 import type { Application, CollectionKind } from "../../lib/studio/repo";
 import { MAX_MINT_DAYS, MIN_MINT_DAYS } from "../../lib/studio/validation";
+import { StudioIdeaDoodle, StudioMargins } from "../shell/PageDoodles";
 import { Paper } from "../shell/Paper";
 import { PhaseEditor, draftsToPayload, newDraft, type PhaseDraft } from "./PhaseEditor";
 import { PhaseSummary } from "./PhaseSummary";
@@ -454,7 +455,8 @@ export function StudioApp() {
   if (!mounted) return null;
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-8 pt-2 lg:grid-cols-[1fr_22rem] lg:items-start">
+    <div className="relative mx-auto grid w-full max-w-5xl gap-8 pt-2 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <StudioMargins long={signedIn} />
       <div className="flex flex-col gap-8">
         <Paper pin="red" tape className="-rotate-1">
           <h1 className="font-mono text-2xl font-bold tracking-tight sm:text-3xl">Studio</h1>
@@ -532,7 +534,10 @@ export function StudioApp() {
         )}
       </div>
 
-      {signedIn && <MyApplications items={items} loading={loadingItems} />}
+      <div className="flex flex-col gap-8">
+        {signedIn && <MyApplications items={items} loading={loadingItems} />}
+        <StudioIdeaDoodle />
+      </div>
     </div>
   );
 }

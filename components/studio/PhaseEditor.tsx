@@ -133,9 +133,9 @@ export function PhaseFields({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className={`grid gap-3 ${hideName ? "sm:grid-cols-2" : "sm:grid-cols-[10rem_1fr_1fr]"}`}>
+      <div className="grid gap-3 sm:grid-cols-2">
         {!hideName && (
-          <label className="flex flex-col gap-1 text-xs">
+          <label className="flex flex-col gap-1 text-xs sm:col-span-2">
             <span className="font-medium">Phase name</span>
             <input
               className={inputClass}

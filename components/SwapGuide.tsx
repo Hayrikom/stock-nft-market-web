@@ -4,6 +4,7 @@ import { useState } from "react";
 import { APP_ENV } from "../config/chains";
 import { MAINNET_SITE_URL } from "../config/links";
 import { lookFor, swayFor } from "../lib/look";
+import { SwapMargins, SwapNoteDoodle } from "./shell/PageDoodles";
 import { Paper } from "./shell/Paper";
 
 // Swap sayfasi: Stoock kendisi takas yapmaz. Coinbase hisse tokenlarini destekleyen
@@ -45,7 +46,9 @@ export function SwapGuide() {
   const testnet = APP_ENV !== "mainnet";
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 pt-2">
+    <div className="relative mx-auto flex w-full max-w-5xl flex-col gap-8 pt-2">
+      <SwapMargins />
+      <SwapNoteDoodle />
       <Paper pin="yellow" className="max-w-md -rotate-1">
         <h1 className="font-mono text-lg font-bold">Swap</h1>
         <p className="text-xs text-zinc-600">

@@ -24,6 +24,7 @@ import { useStudioCollections } from "../lib/studio/useStudioCollections";
 import { useTxFlow } from "../lib/useTxFlow";
 import { FiatHint } from "./FiatHint";
 import { ListNftForm, StatusLine, isBusy } from "./ListNftForm";
+import { ProfileEmptyDoodle, ProfileNoteDoodle } from "./shell/PageDoodles";
 import { Paper } from "./shell/Paper";
 
 // Basit tarama: bir koleksiyonda kullanicinin NFT'lerini bulmak icin numaralara sirayla bakariz.
@@ -390,7 +391,8 @@ function OwnedNfts({ owner, marketplace }: { owner: Address; marketplace: Addres
     : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="relative flex flex-col gap-6">
+      <ProfileNoteDoodle />
       <Paper
         pin="yellow"
         className="flex max-w-md rotate-1 items-center justify-between gap-3"
@@ -476,7 +478,8 @@ export function MyNfts() {
   );
   const connection = useConnection();
 
-  if (!mounted || !connection.isConnected || !connection.address) return null;
+  if (!mounted) return null;
+  if (!connection.isConnected || !connection.address) return <ProfileEmptyDoodle />;
 
   const marketplace = networkConfig.marketplace;
 

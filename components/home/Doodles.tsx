@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { LIVELY_BOARD } from "../../config/effects";
 
 // Panodaki bosluklari dolduran tebesir cizimleri. Sayfa acilinca kendi kendine cizilir (globals.css: .chalk).
-function Chalk({
+export function Chalk({
   box,
   className,
   delay = 0,
@@ -30,7 +30,7 @@ function Chalk({
   );
 }
 
-const P = ({ d }: { d: string }) => <path pathLength={1} d={d} />;
+export const P = ({ d }: { d: string }) => <path pathLength={1} d={d} />;
 
 // "Collect. Trade." yazisi: elle yazilir gibi belirir, altina cizgi cekilir; sagda yukselen grafik.
 export function Motto() {
