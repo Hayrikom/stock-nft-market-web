@@ -26,7 +26,7 @@ function Group({ items, className = "" }: { items: TickerItem[]; className?: str
       {items.map((item, i) => (
         <li key={i} className="flex shrink-0 gap-2 whitespace-nowrap pr-10">
           <span className="font-bold text-white">{item.symbol}</span>
-          <span className={item.price === null ? "text-white/45" : "text-emerald-300"}>{detail(item)}</span>
+          <span className={item.price === null ? "text-white/65" : "text-emerald-300"}>{detail(item)}</span>
         </li>
       ))}
     </ul>
@@ -58,7 +58,7 @@ export function StockTicker() {
   const width = current.reduce((sum, t) => sum + (t.symbol.length + detail(t).length) * CHAR_PX + 8 + GAP_PX, 0);
 
   return (
-    <div className="flex h-8 items-center border-t border-white/10 bg-[#0c0d0f] font-mono text-xs">
+    <div className="bar-ticker flex h-8 items-center border-t border-white/10 bg-[#0c0d0f] font-mono text-xs">
       <a
         href="https://www.base.org/stocks"
         target="_blank"

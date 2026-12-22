@@ -63,7 +63,7 @@ export default function RootLayout({
       >
         <Providers>
           <div className="flex min-h-screen">
-            <aside className="sticky top-0 hidden h-screen w-24 shrink-0 flex-col items-center gap-6 bg-[#0c0d0f] py-4 text-white md:flex">
+            <aside className="bar bar-side sticky top-0 hidden h-screen w-24 shrink-0 flex-col items-center gap-6 bg-[#0c0d0f] py-4 text-white md:flex">
               <Logo size={80} />
               <NavLinks variant="sidebar" />
             </aside>
@@ -79,7 +79,7 @@ export default function RootLayout({
             </div>
           </div>
 
-          <nav className="fixed inset-x-0 bottom-0 z-40 bg-[#0c0d0f] text-white md:hidden">
+          <nav className="bar bar-bottom fixed inset-x-0 bottom-0 z-40 bg-[#0c0d0f] text-white md:hidden">
             <NavLinks variant="bottom" />
           </nav>
         </Providers>

@@ -7,7 +7,7 @@ import { SearchBox } from "./SearchBox";
 // sticky olsaydi pencere sayfa ogelerinin arkasinda kalabilirdi.
 export function TopBar() {
   return (
-    <header className="flex items-start gap-3 bg-[#0c0d0f] px-4 py-3 sm:px-8">
+    <header className="bar flex items-start gap-3 bg-[#0c0d0f] px-4 py-3 sm:px-8">
       <div className="md:hidden">
         <Logo size={48} />
       </div>

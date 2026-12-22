@@ -150,14 +150,14 @@ export function SearchBox() {
         aria-controls="search-results"
         autoComplete="off"
         spellCheck={false}
-        className="w-full rounded-full bg-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/45 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/30"
+        className="bar-search w-full rounded-full bg-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/45 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/30"
       />
 
       {showPanel && (
         <ul
           id="search-results"
           role="listbox"
-          className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-white/10 bg-[#16171a] py-1 shadow-xl"
+          className="bar-panel absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-white/10 bg-[#16171a] py-1 shadow-xl"
         >
           {collections.isLoading && results.length === 0 ? (
             <li className="px-4 py-3 text-sm text-white/60">Loading collections...</li>

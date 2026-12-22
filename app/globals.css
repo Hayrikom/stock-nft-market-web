@@ -195,3 +195,82 @@ body {
     scrollbar-width: none;
   }
 }
+
+
+/* ---------- Lacivert tebesir cubuklar (menu, ust cubuk, serit) ---------- */
+.lively {
+  --bar: #1e4a78;
+  --bar-deep: #173a60;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background: var(--bar);
+}
+.lively .bar {
+  background: var(--bar) var(--grain);
+}
+/* Kenarlarda duz cizgi yerine hafif titrek tebesir cizgisi */
+.lively .bar-side::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -1px;
+  bottom: 0;
+  width: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='240'%3E%3Cpath d='M3 0C4.6 30 1.4 55 3 90S4.8 150 2.6 185S2.4 220 3 240' fill='none' stroke='white' stroke-opacity='.6' stroke-width='1.8'/%3E%3C/svg%3E") repeat-y;
+  pointer-events: none;
+}
+.lively .bar-ticker,
+.lively .bar-bottom {
+  position: relative;
+  background: var(--bar-deep);
+  border-top: 0;
+}
+.lively .bar-bottom {
+  position: fixed;
+  background: var(--bar) var(--grain);
+}
+.lively .bar-ticker::after,
+.lively .bar-bottom::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='6'%3E%3Cpath d='M0 3C30 4.6 55 1.4 90 3S150 4.8 185 2.6S220 2.4 240 3' fill='none' stroke='white' stroke-opacity='.6' stroke-width='1.8'/%3E%3C/svg%3E") repeat-x;
+  pointer-events: none;
+}
+.lively .bar-ticker::after { bottom: -3px; }
+.lively .bar-bottom::after { top: -3px; }
+
+/* Menu: el yazisi; acik sayfa daire icinde */
+.lively .bar-link {
+  gap: 0.1rem;
+  padding: 0.6rem 0.55rem 0.5rem;
+  background: none;
+  color: rgba(255, 255, 255, 0.85);
+  font: 600 1.2rem/1.1 var(--font-hand, var(--font-caveat)), cursive;
+}
+.lively .bar-side .bar-link { width: 5.6rem; padding-inline: 0; font-size: 1.1rem; }
+.lively .bar-link svg:not(.chalk) { transition: transform 0.2s; }
+.lively .bar-link:hover { color: #fff; }
+.lively .bar-link:hover svg:not(.chalk) { transform: rotate(-8deg) scale(1.12); }
+.lively .bar-link[aria-current="page"] { color: #fff; }
+
+.lively .bar-search {
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 255px 22px 225px 20px / 20px 225px 22px 255px;
+}
+.lively .bar-search::placeholder { color: rgba(255, 255, 255, 0.72); }
+.lively .bar-panel {
+  background: var(--bar-deep);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* Cuzdan dugmesi: sari tebesir rengi */
+.lively .topbar-wallet button:not([role="dialog"] button) {
+  background-color: #ffe27a;
+  color: #2b2510;
+}
+.lively .topbar-wallet button:not([role="dialog"] button):hover {
+  background-color: #ffeb9f;
+}
