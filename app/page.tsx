@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MarketListings, MarketplaceNote } from "../components/MarketListings";
 import { ArrowToCards, MarginDoodles, Motto } from "../components/home/Doodles";
 import { LaunchesNote } from "../components/home/LaunchesNote";
@@ -21,6 +22,12 @@ export default function Home() {
             List an NFT for a supported stock token and trade peer to peer on
             Base. The marketplace never holds your NFT or your tokens: they
             move directly between buyer and seller.
+          </p>
+          <p className="mt-3 text-sm">
+            New here?{" "}
+            <Link href="/faq" className="font-medium underline">
+              See how it works
+            </Link>
           </p>
         </Paper>
         <Motto />

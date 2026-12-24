@@ -270,3 +270,44 @@ export function SwapNoteDoodle() {
     </div>
   );
 }
+
+// ---------- FAQ ----------
+
+const question: Shape = {
+  box: "0 0 90 120",
+  art: (
+    <>
+      <P d="M16 36C14 14 34 6 48 8C68 10 78 26 70 42C62 56 46 56 45 78" />
+      <P d="M45 98C51 98 51 107 45 107C39 107 39 98 45 98" />
+    </>
+  ),
+};
+
+export function FaqMargins() {
+  return (
+    <Margins
+      spots={[
+        { shape: question, at: "-left-32 top-10 w-20 -rotate-12" },
+        { shape: star, at: "-right-28 top-12 w-16 rotate-12" },
+        { shape: bulb, at: "-right-32 top-[20rem] w-24 rotate-6" },
+        { shape: spiral, at: "-left-32 top-[24rem] w-20" },
+        { shape: coins, at: "-right-32 top-[38rem] w-24" },
+        { shape: heart, at: "-left-28 top-[42rem] w-16 -rotate-12" },
+      ]}
+    />
+  );
+}
+
+// Soldaki notun alti: sorulari gosteren ok
+export function FaqNoteDoodle() {
+  if (!LIVELY_BOARD) return null;
+  return (
+    <div className="pointer-events-none hidden items-end gap-3 pl-6 lg:flex">
+      <p className={`${hand} -rotate-3 text-3xl`}>pick a question</p>
+      <Chalk box="0 0 100 70" className="mb-1 w-16" delay={1}>
+        <P d="M6 56C30 62 66 54 88 22" />
+        <P d="M68 22L89 20L92 42" />
+      </Chalk>
+    </div>
+  );
+}

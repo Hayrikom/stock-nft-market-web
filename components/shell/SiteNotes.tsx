@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { APP_ENV, networkConfig } from "../../config/chains";
 import { MAINNET_SITE_URL, X_URL } from "../../config/links";
 import { XIcon } from "./icons";
@@ -16,6 +17,11 @@ export function SiteNotes() {
   return (
     <footer className="mx-auto mt-16 flex max-w-5xl items-end gap-6 border-t border-black/25 pt-4 text-[11px] leading-snug text-slate-900">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:max-w-3xl">
+        <p className="text-sm">
+          <Link href="/faq" className="font-medium underline hover:text-black">
+            FAQ: how Stoock works
+          </Link>
+        </p>
         {APP_ENV !== "mainnet" && (
           <p>
             <b>Testnet.</b> Tokens and NFTs on this network have no real value.
