@@ -6,6 +6,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
+import { PriceHistory } from "../../../../components/Activity";
 import { FiatHint } from "../../../../components/FiatHint";
 import { FeeHint } from "../../../../components/FeeHint";
 import { ListingActions } from "../../../../components/ListingActions";
@@ -212,6 +213,8 @@ function NftDetail({
               </p>
             )}
           </Paper>
+
+          <PriceHistory contract={contract} tokenId={tokenId} />
         </div>
       </div>
     </div>

@@ -136,7 +136,7 @@ export function RevealPanel({ contract }: { contract: Address }) {
       ) : requested && !expired ? (
         <div className="mt-3 flex flex-col gap-2">
           <p className="text-sm">
-            Reveal requested. {finalizable ? "It can be finalized now." : "Waiting a few blocks (about 10 seconds)..."}
+            Reveal requested. {finalizable ? "It can be finalized now." : "Waiting a few blocks (a second or two)..."}
           </p>
           <button
             className={`${buttonClass} self-start`}
@@ -145,7 +145,7 @@ export function RevealPanel({ contract }: { contract: Address }) {
           >
             Finalize reveal
           </button>
-          <p className="text-xs text-zinc-600">Anyone can finalize. It sets the random order from a future block.</p>
+          <p className="text-xs text-zinc-600">Finalize within about 45 seconds, or the request expires and has to be sent again. Anyone can finalize.</p>
           <StatusLine status={finalizeTx.status} message={finalizeTx.message} explorerUrl={finalizeTx.explorerUrl} />
         </div>
       ) : (

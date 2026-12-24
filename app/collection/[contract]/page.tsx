@@ -7,6 +7,7 @@ import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { UsdPrice } from "../../../components/FiatHint";
+import { CollectionActivity } from "../../../components/Activity";
 import { Paper } from "../../../components/shell/Paper";
 import { CollectionAbout } from "../../../components/studio/CollectionAbout";
 import { MintPanel } from "../../../components/studio/MintPanel";
@@ -217,6 +218,8 @@ function CollectionView({
           </ul>
         )}
       </Paper>
+
+      <CollectionActivity contract={contract} />
     </div>
   );
 }
