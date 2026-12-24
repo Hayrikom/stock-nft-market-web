@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { parseUnits } from "viem";
 import { APP_ENV, networkConfig } from "../../config/chains";
-import type { StockTokenConfig } from "../../config/chains";
 import { quoteFor, useTokenPrices } from "../../lib/useTokenPrices";
 import { Paper } from "../shell/Paper";
+import { TokenIcon } from "../TokenIcon";
 
 function ageText(ageMs: number): string {
   const minutes = Math.round(ageMs / 60000);
@@ -21,30 +20,6 @@ function formatUsd(value: number): string {
     currency: "USD",
     maximumFractionDigits: value < 1 ? 4 : 2,
   });
-}
-
-// Kare token simgesi; simge yoksa ya da yuklenemezse sembolun ilk harfi.
-function TokenIcon({ token }: { token: StockTokenConfig }) {
-  const [failed, setFailed] = useState(false);
-  const box = "h-9 w-9 shrink-0 rounded-lg";
-  if (!token.icon || failed) {
-    return (
-      <span className={`${box} flex items-center justify-center bg-zinc-800 font-mono text-sm font-bold text-white`}>
-        {token.symbol.charAt(0)}
-      </span>
-    );
-  }
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={token.icon}
-      alt=""
-      width={36}
-      height={36}
-      className={`${box} bg-white object-cover shadow-sm ring-1 ring-black/10`}
-      onError={() => setFailed(true)}
-    />
-  );
 }
 
 // Ana sayfadaki "Stock Tokens" notu: her token icin 1 adetin referans dolar degeri.

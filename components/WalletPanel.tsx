@@ -7,6 +7,7 @@ import { useConnection, useReadContracts } from "wagmi";
 import { networkConfig } from "../config/chains";
 import { formatAmount } from "../lib/format";
 import { Paper } from "./shell/Paper";
+import { TokenIcon } from "./TokenIcon";
 
 function TokenBalances({ address }: { address: Address }) {
   const tokens = networkConfig.stockTokens;
@@ -38,9 +39,12 @@ function TokenBalances({ address }: { address: Address }) {
             key={token.address}
             className="flex items-center justify-between gap-3 py-2"
           >
-            <div className="min-w-0">
-              <p className="font-mono text-sm font-bold">{token.symbol}</p>
-              <p className="truncate text-xs text-zinc-600">{token.name}</p>
+            <div className="flex min-w-0 items-center gap-3">
+              <TokenIcon token={token} />
+              <div className="min-w-0">
+                <p className="font-mono text-sm font-bold">{token.symbol}</p>
+                <p className="truncate text-xs text-zinc-600">{token.name}</p>
+              </div>
             </div>
             <p className="shrink-0 font-mono text-sm font-bold">
               {entry?.status === "success"
