@@ -1,23 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 import { isAddress } from "viem";
 import type { Address } from "viem";
-import { useConnection, useReadContract } from "wagmi";
+import { useReadContract } from "wagmi";
 import { UsdPrice } from "../../../components/FiatHint";
 import { CollectionActivity } from "../../../components/Activity";
+import { ForSaleGrid } from "../../../components/ForSaleGrid";
 import { Paper } from "../../../components/shell/Paper";
 import { CollectionAbout } from "../../../components/studio/CollectionAbout";
 import { MintPanel } from "../../../components/studio/MintPanel";
 import { PhasedMintPanel } from "../../../components/studio/PhasedMintPanel";
 import { RevealPanel } from "../../../components/studio/RevealPanel";
-import { TokenImage } from "../../../components/studio/TokenImage";
 import { nftAbi } from "../../../config/abis";
 import { findStockToken, networkConfig } from "../../../config/chains";
 import { formatAmount, shortenAddress } from "../../../lib/format";
-import { gradientFor } from "../../../lib/look";
+import { useCollectionInfo } from "../../../lib/studio/useCollectionInfo";
 import { useActiveListings } from "../../../lib/useActiveListings";
 import type { Listing } from "../../../lib/useActiveListings";
 import { useAvailableListings } from "../../../lib/useAvailableListings";
@@ -29,6 +30,26 @@ function formatPrice(listing: Listing): string {
     : "Unsupported token";
 }
 
+type Tab = "sale" | "mint";
+
+function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`rounded-lg px-5 py-2.5 font-mono text-base font-bold transition-colors ${
+        active
+          ? "-rotate-1 bg-[#ffe27a] text-[#2b2510] shadow-[0_6px_12px_rgba(15,35,65,0.3)]"
+          : "border-2 border-dashed border-white/60 text-white hover:border-white"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 function CollectionView({
   contract,
   marketplace,
@@ -36,7 +57,6 @@ function CollectionView({
   contract: Address;
   marketplace: Address;
 }) {
-  const connection = useConnection();
   const name = useReadContract({
     address: contract,
     abi: nftAbi,
@@ -64,12 +84,13 @@ function CollectionView({
   const sellerCount = new Set(available.map((l) => l.seller.toLowerCase()))
     .size;
 
-  // En yeni ilan en ustte
-  const rows = [...available].sort((a, b) =>
-    a.id < b.id ? 1 : a.id > b.id ? -1 : 0
-  );
+  // Sekmeler: "For sale" (ilanlar) ve "Mint". Ilana tiklayan satisi, Launches'tan gelen (?tab=mint) mint'i gorur.
+  // Secim yapilmadiysa: satilik varsa For sale, yoksa Mint. Mint sadece Studio koleksiyonlarinda var.
+  const requested = useSearchParams().get("tab");
+  const [picked, setPicked] = useState<Tab | null>(requested === "mint" || requested === "sale" ? requested : null);
+  const hasMint = Boolean(useCollectionInfo(contract).data);
+  const tab: Tab = !hasMint ? "sale" : (picked ?? (busy || available.length > 0 ? "sale" : "mint"));
 
-  const viewer = connection.address?.toLowerCase();
   const explorer = networkConfig.chain.blockExplorers?.default.url;
   const collectionName = name.data ?? "NFT collection";
 
@@ -109,7 +130,7 @@ function CollectionView({
       </Paper>
 
       {/* ---------- Istatistikler (hepsi zincirdeki gercek ilanlardan hesaplanir) ---------- */}
-      <div className="grid gap-8 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-8">
         <Paper pin="green" className="rotate-1">
           <p className="text-xs text-zinc-600">Listed</p>
           <p className="font-mono text-2xl font-bold">
@@ -117,7 +138,7 @@ function CollectionView({
           </p>
         </Paper>
 
-        <Paper pin="yellow" className="-rotate-1">
+        <Paper pin="yellow" className="order-first col-span-2 -rotate-1 sm:order-none sm:col-span-1">
           <p className="text-xs text-zinc-600">Floor price</p>
           {busy ? (
             <p className="font-mono text-2xl font-bold">...</p>
@@ -153,71 +174,27 @@ function CollectionView({
         </Paper>
       </div>
 
-      <MintPanel contract={contract} />
-      <PhasedMintPanel contract={contract} />
+      {hasMint && (
+        <div role="tablist" aria-label="Buy or mint" className="flex gap-3">
+          <TabButton active={tab === "sale"} onClick={() => setPicked("sale")}>
+            For sale{busy ? "" : ` (${available.length})`}
+          </TabButton>
+          <TabButton active={tab === "mint"} onClick={() => setPicked("mint")}>
+            Mint
+          </TabButton>
+        </div>
+      )}
+
+      {tab === "sale" ? (
+        <ForSaleGrid listings={available} loading={busy} onMint={hasMint ? () => setPicked("mint") : null} />
+      ) : (
+        <>
+          <MintPanel contract={contract} />
+          <PhasedMintPanel contract={contract} />
+        </>
+      )}
+
       <RevealPanel contract={contract} />
-
-      {/* ---------- Satistaki urunler ---------- */}
-      <Paper pin="blue">
-        <h2 className="font-mono text-lg font-bold">Items for sale</h2>
-
-        {busy ? (
-          <p className="mt-3 text-sm text-zinc-700">Loading...</p>
-        ) : rows.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-700">
-            No active listings in this collection right now.
-          </p>
-        ) : (
-          <ul className="mt-2 divide-y divide-zinc-500/30">
-            {rows.map((l) => (
-              <li key={l.id.toString()}>
-                <Link
-                  href={`/nft/${l.nftContract}/${l.tokenId.toString()}`}
-                  className="flex items-center gap-3 py-3 hover:bg-black/5"
-                >
-                  <TokenImage
-                    address={l.nftContract}
-                    tokenId={l.tokenId}
-                    alt={`${collectionName} #${l.tokenId.toString()}`}
-                    className="h-14 w-14 shrink-0 object-cover"
-                    fallback={
-                      <div
-                        className={`flex h-14 w-14 shrink-0 items-center justify-center bg-gradient-to-br text-sm font-semibold text-white ${gradientFor(
-                          l.tokenId
-                        )}`}
-                      >
-                        #{l.tokenId.toString()}
-                      </div>
-                    }
-                  />
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">
-                      {collectionName} #{l.tokenId.toString()}
-                    </p>
-                    <p className="text-xs text-zinc-600">
-                      Seller:{" "}
-                      {viewer === l.seller.toLowerCase()
-                        ? "You"
-                        : shortenAddress(l.seller)}
-                    </p>
-                  </div>
-
-                  <div className="shrink-0 text-right">
-                    <p className="font-mono text-sm font-bold">
-                      {formatPrice(l)}
-                    </p>
-                    <UsdPrice token={findStockToken(l.paymentToken)} amount={l.price} />
-                    <p className="text-xs font-medium underline">
-                      View and buy
-                    </p>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Paper>
 
       <CollectionActivity contract={contract} />
     </div>

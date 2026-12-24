@@ -38,7 +38,7 @@ export function LaunchesNote() {
           const ended = c.mintEnd !== null && BigInt(nowSec) >= c.mintEnd;
           return (
             <li key={c.address}>
-              <Link href={`/collection/${c.address}`} className="flex items-center gap-3 py-3 hover:bg-black/5">
+              <Link href={`/collection/${c.address}?tab=mint`} className="flex items-center gap-3 py-3 hover:bg-black/5">
                 <CollectionImage
                   address={c.address}
                   alt=""
