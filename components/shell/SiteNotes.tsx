@@ -17,11 +17,6 @@ export function SiteNotes() {
   return (
     <footer className="mx-auto mt-16 flex max-w-5xl items-end gap-6 border-t border-black/25 pt-4 text-[11px] leading-snug text-slate-900">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:max-w-3xl">
-        <p className="text-sm">
-          <Link href="/faq" className="font-medium underline hover:text-black">
-            FAQ: how Stoock works
-          </Link>
-        </p>
         {APP_ENV !== "mainnet" && (
           <p>
             <b>Testnet.</b> Tokens and NFTs on this network have no real value.
@@ -78,17 +73,22 @@ export function SiteNotes() {
         )}
       </div>
 
-      {/* Sag alt kose: sadece X logosu */}
-      <a
-        href={X_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Stoock on X"
-        title="Stoock on X"
-        className="ml-auto shrink-0 text-[#0c0d0f] transition-transform hover:scale-110"
-      >
-        <XIcon className="h-6 w-6" />
-      </a>
+      {/* Sag alt kose: FAQ ve X logosu */}
+      <div className="ml-auto flex shrink-0 flex-col items-center gap-3 text-[#0c0d0f] sm:flex-row sm:gap-4">
+        <Link href="/faq" className="font-mono text-base font-bold leading-none hover:underline">
+          FAQ
+        </Link>
+        <a
+          href={X_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Stoock on X"
+          title="Stoock on X"
+          className="transition-transform hover:scale-110"
+        >
+          <XIcon className="h-6 w-6" />
+        </a>
+      </div>
     </footer>
   );
 }
