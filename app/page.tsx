@@ -1,4 +1,3 @@
-import { RecentActivity } from "../components/Activity";
 import { MarketListings, MarketplaceNote } from "../components/MarketListings";
 import { ArrowToCards, MarginDoodles, Motto } from "../components/home/Doodles";
 import { LaunchesNote } from "../components/home/LaunchesNote";
@@ -7,7 +6,7 @@ import { TopCollections } from "../components/home/TopCollections";
 import { Paper } from "../components/shell/Paper";
 
 // Masaustunde: sol sutunda hero + Marketplace notu, sag sutunda Stock Tokens;
-// altta polaroid ilanlar, sonra Launches (Studio koleksiyonlari), son islemler ve en altta Top Collections.
+// altta polaroid ilanlar, sonra Launches (Studio koleksiyonlari) ve en altta Top Collections.
 // Telefonda hepsi alt alta: hero, Stock Tokens, Marketplace, polaroidler, Launches, Top Collections.
 export default function Home() {
   return (
@@ -44,11 +43,7 @@ export default function Home() {
         <LaunchesNote />
       </div>
 
-      <div className="empty:hidden lg:col-span-2 lg:row-start-5">
-        <RecentActivity />
-      </div>
-
-      <div className="lg:col-span-2 lg:row-start-6">
+      <div className="lg:col-span-2 lg:row-start-5">
         <TopCollections />
       </div>
     </div>

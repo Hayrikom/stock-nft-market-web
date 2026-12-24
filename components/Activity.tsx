@@ -68,11 +68,10 @@ function When({ item, now }: { item: ActivityItem; now: number }) {
   );
 }
 
-function ActivityRow({ item, now, showCollection }: { item: ActivityItem; now: number; showCollection: boolean }) {
+function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
   const first = BigInt(item.tokenId);
-  const name = showCollection ? `${item.collectionName ?? "NFT"} ` : "";
   const last = first + BigInt(item.quantity - 1);
-  const title = item.quantity > 1 ? `${name}#${first}–#${last}` : `${name}#${first}`;
+  const title = item.quantity > 1 ? `#${first}–#${last}` : `#${first}`;
   const href = item.quantity > 1 ? `/collection/${item.collection}` : `/nft/${item.collection}/${item.tokenId}`;
   const token = item.paymentToken ? findStockToken(item.paymentToken) : undefined;
 
@@ -106,26 +105,14 @@ function ActivityRow({ item, now, showCollection }: { item: ActivityItem; now: n
   );
 }
 
-function ActivityList({ items, showCollection }: { items: ActivityItem[]; showCollection: boolean }) {
+function ActivityList({ items }: { items: ActivityItem[] }) {
   const now = useNow();
   return (
     <ul className="mt-2 divide-y divide-zinc-500/30">
       {items.map((item) => (
-        <ActivityRow key={item.id} item={item} now={now} showCollection={showCollection} />
+        <ActivityRow key={item.id} item={item} now={now} />
       ))}
     </ul>
-  );
-}
-
-// Ana sayfa: tum koleksiyonlardaki son satislar ve mintler. Kayit yoksa hic gorunmez.
-export function RecentActivity() {
-  const { data } = useActivity({ limit: 6 });
-  if (!data || data.items.length === 0) return null;
-  return (
-    <Paper pin="green" className="rotate-1">
-      <h2 className="font-mono text-lg font-bold">Recent activity</h2>
-      <ActivityList items={data.items} showCollection />
-    </Paper>
   );
 }
 
@@ -146,7 +133,7 @@ export function CollectionActivity({ contract }: { contract: Address }) {
           {data.totals.length > 0 ? data.totals.map(totalText).join(" + ") : "No sales yet"}
         </p>
       </div>
-      <ActivityList items={data.items} showCollection={false} />
+      <ActivityList items={data.items} />
       {data.items.length === limit && limit < 50 && (
         <button type="button" className="mt-2 text-xs font-medium underline" onClick={() => setLimit(50)}>
           Show more
