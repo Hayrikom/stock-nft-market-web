@@ -23,7 +23,7 @@ function ago(iso: string, now: number): string {
   return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
-function useNow(): number {
+export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -50,14 +50,14 @@ function KindTag({ kind }: { kind: ActivityItem["kind"] }) {
   );
 }
 
-function When({ item, now }: { item: ActivityItem; now: number }) {
+export function When({ at, txHash, now }: { at: string; txHash: string; now: number }) {
   const explorer = networkConfig.chain.blockExplorers?.default.url;
-  const text = ago(item.at, now);
-  const title = new Date(item.at).toLocaleString("en-US");
+  const text = ago(at, now);
+  const title = new Date(at).toLocaleString("en-US");
   if (!explorer) return <span title={title}>{text}</span>;
   return (
     <a
-      href={`${explorer}/tx/${item.txHash}`}
+      href={`${explorer}/tx/${txHash}`}
       target="_blank"
       rel="noopener noreferrer"
       title={title}
@@ -94,7 +94,7 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
           </Link>
         </p>
         <p className="mt-0.5 text-xs text-zinc-600">
-          {item.kind === "sale" ? "bought by" : "by"} {shortenAddress(item.to as Address)} · <When item={item} now={now} />
+          {item.kind === "sale" ? "bought by" : "by"} {shortenAddress(item.to as Address)} · <When at={item.at} txHash={item.txHash} now={now} />
         </p>
       </div>
       <div className="shrink-0 text-right">
@@ -160,7 +160,7 @@ export function PriceHistory({ contract, tokenId }: { contract: Address; tokenId
                 <KindTag kind={item.kind} />
                 <p className="mt-1 text-xs text-zinc-600">
                   {item.kind === "sale" && item.from ? `${shortenAddress(item.from as Address)} → ` : "by "}
-                  {shortenAddress(item.to as Address)} · <When item={item} now={now} />
+                  {shortenAddress(item.to as Address)} · <When at={item.at} txHash={item.txHash} now={now} />
                 </p>
               </div>
               <p className="shrink-0 font-mono text-sm font-bold">{amountText(each, item.paymentToken)}</p>

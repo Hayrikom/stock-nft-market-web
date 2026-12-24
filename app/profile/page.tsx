@@ -6,7 +6,7 @@ import { ProfileMargins } from "../../components/shell/PageDoodles";
 // Telefonda alt alta. (Her bilesen kendi kagit notunu kendisi cizer.)
 export default function ProfilePage() {
   return (
-    <div className="relative mx-auto grid w-full max-w-5xl gap-8 pt-2 lg:grid-cols-[20rem_1fr] lg:items-start">
+    <div className="relative mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] gap-8 pt-2 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
       <ProfileMargins />
       <WalletPanel />
       <MyNfts />

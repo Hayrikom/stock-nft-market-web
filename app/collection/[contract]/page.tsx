@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import type { ReactNode } from "react";
 import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useReadContract } from "wagmi";
@@ -11,6 +10,7 @@ import { UsdPrice } from "../../../components/FiatHint";
 import { CollectionActivity } from "../../../components/Activity";
 import { ForSaleGrid } from "../../../components/ForSaleGrid";
 import { Paper } from "../../../components/shell/Paper";
+import { TabButton } from "../../../components/shell/TabButton";
 import { CollectionAbout } from "../../../components/studio/CollectionAbout";
 import { MintPanel } from "../../../components/studio/MintPanel";
 import { PhasedMintPanel } from "../../../components/studio/PhasedMintPanel";
@@ -31,24 +31,6 @@ function formatPrice(listing: Listing): string {
 }
 
 type Tab = "sale" | "mint";
-
-function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`rounded-lg px-5 py-2.5 font-mono text-base font-bold transition-colors ${
-        active
-          ? "-rotate-1 bg-[#ffe27a] text-[#2b2510] shadow-[0_6px_12px_rgba(15,35,65,0.3)]"
-          : "border-2 border-dashed border-white/60 text-white hover:border-white"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
 
 function CollectionView({
   contract,

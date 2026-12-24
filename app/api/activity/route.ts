@@ -1,9 +1,6 @@
-import { after } from "next/server";
-import { networkConfig } from "../../../config/chains";
 import { ensureTables, isMissingTable, listActivity, salesTotals, syncStatus } from "../../../lib/activity/store";
-import { syncActivity, type ActivityClient } from "../../../lib/activity/sync";
+import { syncAfterResponse } from "../../../lib/activity/schedule";
 import type { ActivityResponse } from "../../../lib/activity/types";
-import { getPublicClient } from "../../../lib/studio/chain";
 import { getSql, type Sql } from "../../../lib/studio/db";
 import { errorResponse, jsonResponse } from "../../../lib/studio/http";
 
@@ -30,21 +27,7 @@ export async function GET(req: Request) {
       return read(sql, { collection, tokenId, limit });
     });
 
-    const marketplace = networkConfig.marketplace;
-    if (marketplace) {
-      after(async () => {
-        try {
-          await syncActivity(
-            sql,
-            getPublicClient() as unknown as ActivityClient,
-            marketplace,
-            networkConfig.demoNft ? [networkConfig.demoNft] : []
-          );
-        } catch {
-          console.error("activity sync failed");
-        }
-      });
-    }
+    syncAfterResponse(sql);
     return jsonResponse(body, 200, { "cache-control": "public, max-age=0, s-maxage=10" });
   } catch {
     return errorResponse(503, "Service unavailable.");

@@ -2,7 +2,17 @@ import { parseAbi, parseEventLogs } from "viem";
 import type { Address, Hash, TransactionReceipt } from "viem";
 import { marketplaceAbi } from "../../config/abis";
 import type { Sql } from "../studio/db";
-import { claimSync, finishSync, insertEvent, knownCollections, knownHashes, type EventRow } from "./store";
+import { syncListings } from "./listings";
+import {
+  claimSync,
+  finishSync,
+  insertEvent,
+  knownCollections,
+  knownHashes,
+  salesWithoutFee,
+  setSaleFee,
+  type EventRow,
+} from "./store";
 
 // Satis ve mint'leri zincirden toplar.
 // Blok blok olay taramasi (eth_getLogs) KULLANILMAZ: Base saniyede 5 blok uretiyor ve ucretsiz RPC planlari
@@ -22,6 +32,7 @@ const mintAbi = parseAbi([
 const phasedMintAbi = parseAbi([
   "event Minted(address indexed minter, uint256 indexed phase, uint256 firstTokenId, uint256 quantity, uint256 paid, uint256 fee)",
 ]);
+const transferAbi = parseAbi(["event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)"]);
 const paymentTokenAbi = parseAbi(["function paymentToken() view returns (address)"]);
 
 type Transfer = {
@@ -108,14 +119,27 @@ export async function syncActivity(
       for (const row of rows.flat()) await insertEvent(sql, row);
     }
 
-    const more = fresh.length > batch.length || Boolean(pageKey);
+    // Ilanlar ayri: burada bir sorun cikarsa satis ve mint kayitlari etkilenmesin
+    await fillFees(sql, client).catch(() => undefined);
+    const listings = await syncListings(sql, client, marketplace).catch(() => "error" as const);
+
+    const more = listings === "more" || fresh.length > batch.length || Boolean(pageKey);
     const last = fresh.length > batch.length ? batch[batch.length - 1] : transfers[transfers.length - 1];
-    await finishSync(sql, last ? BigInt(last.blockNum) : cursor, more ? "more" : "ok");
+    await finishSync(sql, last ? BigInt(last.blockNum) : cursor, more ? "more" : listings === "error" ? "listings-error" : "ok");
     return more ? "more" : "ok";
   } catch {
     // Hata metni RPC adresini (icindeki anahtari) icerebilir: ne kaydedilir ne de gosterilir.
     await finishSync(sql, cursor, "error");
     return "error";
+  }
+}
+
+async function fillFees(sql: Sql, client: ActivityClient): Promise<void> {
+  for (const hash of await salesWithoutFee(sql)) {
+    const receipt = await client.getTransactionReceipt({ hash: hash as Hash });
+    for (const log of parseEventLogs({ abi: marketplaceAbi, eventName: "Sold", logs: receipt.logs })) {
+      await setSaleFee(sql, hash, log.logIndex, log.args.fee);
+    }
   }
 }
 
@@ -149,6 +173,7 @@ async function readTx(
       tokenId: listing[2],
       quantity: 1,
       price: log.args.price,
+      fee: log.args.fee,
       paymentToken: listing[3].toLowerCase(),
       from: log.args.seller.toLowerCase(),
       to: log.args.buyer.toLowerCase(),
@@ -169,6 +194,7 @@ async function readTx(
       tokenId: log.args.firstTokenId,
       quantity: Number(log.args.quantity),
       price: log.args.paid,
+      fee: log.args.fee,
       paymentToken: await paymentTokenOf(collection),
       from: null,
       to: log.args.minter.toLowerCase(),
@@ -176,7 +202,29 @@ async function readTx(
   }
 
   if (rows.length === 0) {
-    // Satis olmayan transfer: gosterilmez, ama bir daha okunmasin diye kaydedilir
+    // Satis olmayan el degistirme (gonderme): profilde Sent / Received olarak gorunur
+    const moved = parseEventLogs({ abi: transferAbi, eventName: "Transfer", logs: receipt.logs }).filter((l) =>
+      collections.has(l.address.toLowerCase())
+    );
+    for (const log of moved) {
+      rows.push({
+        ...base,
+        logIndex: log.logIndex,
+        kind: "transfer",
+        collection: log.address.toLowerCase(),
+        tokenId: log.args.tokenId,
+        quantity: 1,
+        price: BigInt(0),
+        fee: BigInt(0),
+        paymentToken: null,
+        from: log.args.from.toLowerCase(),
+        to: log.args.to.toLowerCase(),
+      });
+    }
+  }
+
+  if (rows.length === 0) {
+    // Makbuzda beklenen olay yoksa da kaydedilir: bir daha okunmasin
     rows.push({
       ...base,
       logIndex: -1,
@@ -185,6 +233,7 @@ async function readTx(
       tokenId: BigInt(t.erc721TokenId ?? t.tokenId ?? 0),
       quantity: 1,
       price: BigInt(0),
+      fee: BigInt(0),
       paymentToken: null,
       from: t.from.toLowerCase(),
       to: (t.to ?? "").toLowerCase(),

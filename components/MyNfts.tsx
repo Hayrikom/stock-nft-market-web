@@ -26,6 +26,8 @@ import { FiatHint } from "./FiatHint";
 import { ListNftForm, StatusLine, isBusy } from "./ListNftForm";
 import { ProfileEmptyDoodle, ProfileNoteDoodle } from "./shell/PageDoodles";
 import { Paper } from "./shell/Paper";
+import { TabButton } from "./shell/TabButton";
+import { WalletActivity } from "./WalletActivity";
 
 // Basit tarama: bir koleksiyonda kullanicinin NFT'lerini bulmak icin numaralara sirayla bakariz.
 // Kullanicinin elindeki adet (balanceOf) bulununca durur. Cok buyuk koleksiyonlarda bu yontem yavaslar;
@@ -385,6 +387,7 @@ function OwnedNfts({ owner, marketplace }: { owner: Address; marketplace: Addres
     if (listingFor(token)) group.listed += 1;
   }
 
+  const [tab, setTab] = useState<"nfts" | "activity">("nfts");
   const [openCollection, setOpenCollection] = useState<string | null>(null);
   const selected = openCollection
     ? groups.find((g) => g.nft.toLowerCase() === openCollection) ?? null
@@ -393,22 +396,26 @@ function OwnedNfts({ owner, marketplace }: { owner: Address; marketplace: Addres
   return (
     <div className="relative flex flex-col gap-6">
       <ProfileNoteDoodle />
-      <Paper
-        pin="yellow"
-        className="flex max-w-md rotate-1 items-center justify-between gap-3"
-      >
-        <div>
-          <h2 className="font-mono text-lg font-bold">My NFTs</h2>
-          <p className="text-xs text-zinc-600">All collections on {networkConfig.chain.name}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Your profile" className="flex gap-3">
+          <TabButton active={tab === "nfts"} onClick={() => setTab("nfts")}>
+            My NFTs{loading ? "" : ` (${tokens.length})`}
+          </TabButton>
+          <TabButton active={tab === "activity"} onClick={() => setTab("activity")}>
+            Activity
+          </TabButton>
         </div>
-        <button
-          className="rounded-lg border border-zinc-400 px-3 py-2 text-xs font-medium hover:bg-black/5"
-          onClick={refreshAll}
-        >
-          Refresh
-        </button>
-      </Paper>
+        {tab === "nfts" && (
+          <button type="button" className="text-xs font-medium text-white underline" onClick={refreshAll}>
+            Refresh
+          </button>
+        )}
+      </div>
 
+      {tab === "activity" && <WalletActivity owner={owner} />}
+
+      {/* Gizlenir ama kaldirilmaz: suren bir listeleme islemi sekme degisince kaybolmasin */}
+      <div className={tab === "nfts" ? "flex flex-col gap-6" : "hidden"}>
       {loading && <p className="text-sm text-white/90">Loading...</p>}
 
       {!loading && tokens.length === 0 && (
@@ -465,6 +472,7 @@ function OwnedNfts({ owner, marketplace }: { owner: Address; marketplace: Addres
           ))}
         </ul>
       )}
+      </div>
     </div>
   );
 }
