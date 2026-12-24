@@ -56,7 +56,6 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
   const [mintDays, setMintDays] = useState("7");
   const [acceptedHosting, setAcceptedHosting] = useState(false);
   const [name, setName] = useState("");
-  const [symbol, setSymbol] = useState("");
   const [description, setDescription] = useState("");
   const [supply, setSupply] = useState("1000");
   const [paymentToken, setPaymentToken] = useState<string>(tokens[0]?.address ?? "");
@@ -113,7 +112,6 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
     setDone(false);
     const result = await apiPost<{ application: Application }>("/api/studio/applications", {
       name,
-      symbol,
       description,
       supply: Number(supply),
       ...(phased ? { phases: draftsToPayload(drafts) } : { mintPrice }),
@@ -131,7 +129,6 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
       return;
     }
     setName("");
-    setSymbol("");
     setDescription("");
     setMintPrice("");
     setImageUrl(null);
@@ -188,16 +185,10 @@ function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
         </fieldset>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Collection name</span>
-          <input className={inputClass} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="My first edition" />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Symbol</span>
-          <input className={inputClass} value={symbol} maxLength={10} onChange={(e) => setSymbol(e.target.value.toUpperCase())} placeholder="MYED" />
-        </label>
-      </div>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="font-medium">Collection name</span>
+        <input className={inputClass} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="My first collection" />
+      </label>
 
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium">Description</span>
@@ -386,7 +377,7 @@ function MyApplications({ items, loading }: { items: Application[]; loading: boo
                   />
                 )}
                 <p className="min-w-0 flex-1 truncate font-medium">
-                  {a.name} <span className="font-mono text-xs text-zinc-600">{a.symbol}</span>
+                  {a.name}
                 </p>
                 <StatusChip status={a.status} />
               </div>

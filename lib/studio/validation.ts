@@ -34,6 +34,22 @@ function asString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+// Kontrat (ERC-721) bir sembol ister ama sitede kullanilmaz: koleksiyon adindan uretilir.
+// "Element" -> "ELEMENT", "Meow Machines" -> "MM" (birlesik hali 10 harfi gecerse bas harfler).
+export function symbolFor(name: string): string {
+  const words = name
+    .replace(/\u0131/g, "i") // noktasiz i
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f'\u2019]/g, "")
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter(Boolean);
+  const joined = words.join("");
+  if (joined.length < 2) return "NFT";
+  if (joined.length <= 10 || words.length < 2) return joined.slice(0, 10);
+  return words.map((w) => w[0]).join("").slice(0, 10);
+}
+
 // Basvuru formundan gelen veriyi dogrular. Sunucu, istemciye guvenmez: tum kurallar burada tekrar kontrol edilir.
 // phased: yeni (fazli) basvuru mu? O zaman fiyat ve mint suresi fazlardan gelir.
 export function validateApplicationInput(
@@ -46,11 +62,6 @@ export function validateApplicationInput(
   const name = asString(body.name);
   if (name.length < 1 || name.length > 60) errors.push("Name must be 1 to 60 characters.");
   if (BAD_CHARS.test(name)) errors.push("Name contains invalid characters.");
-
-  const symbol = asString(body.symbol).toUpperCase();
-  if (!/^[A-Z0-9]{2,10}$/.test(symbol)) {
-    errors.push("Symbol must be 2 to 10 letters or digits.");
-  }
 
   const description = asString(body.description);
   if (description.length < 1 || description.length > 1000) {
@@ -155,7 +166,7 @@ export function validateApplicationInput(
     ok: true,
     value: {
       name,
-      symbol,
+      symbol: symbolFor(name),
       description,
       supply: supply as number,
       mintPrice,

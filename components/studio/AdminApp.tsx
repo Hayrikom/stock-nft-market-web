@@ -328,7 +328,7 @@ function PendingCard({
     <li className="flex flex-col gap-2 py-4 text-sm">
       <div>
         <p className="font-medium">
-          {app.name} <span className="font-mono text-xs text-zinc-600">{app.symbol}</span>
+          {app.name}
         </p>
         <p className="text-xs text-zinc-600">
           by <AddressLink address={app.creator} /> on{" "}
@@ -468,7 +468,7 @@ function CreatedCard({ app, adminReady }: { app: Application; adminReady: boolea
   return (
     <li className="flex flex-col gap-1 py-3 text-sm">
       <p className="font-medium">
-        {app.name} <span className="font-mono text-xs text-zinc-600">{app.symbol}</span>
+        {app.name}
       </p>
       <p className="text-xs text-zinc-600">
         Collection <AddressLink address={app.collectionAddress as string} /> · minting is open

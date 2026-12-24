@@ -47,7 +47,7 @@ export function LaunchesNote() {
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">
-                    {c.name} <span className="font-mono text-xs text-zinc-600">{c.symbol}</span>
+                    {c.name}
                   </p>
                   <p className="text-xs text-zinc-600">
                     {c.totalSupply.toString()} / {c.maxSupply.toString()} minted

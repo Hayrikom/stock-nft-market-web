@@ -48,7 +48,7 @@ function buildResults(query: string, collections: StudioCollection[]): Result[] 
 
   const lower = q.toLowerCase();
   const matches = (c: StudioCollection, text: string) =>
-    text.length > 0 && (c.name.toLowerCase().includes(text) || c.symbol.toLowerCase().includes(text));
+    text.length > 0 && c.name.toLowerCase().includes(text);
 
   // NFT: "koleksiyon #numara"
   const { text, tokenId } = splitTokenQuery(lower);
@@ -77,7 +77,7 @@ function buildResults(query: string, collections: StudioCollection[]): Result[] 
       key: `col-${c.address}`,
       href: `/collection/${c.address}`,
       title: c.name,
-      subtitle: `${c.symbol} · ${c.totalSupply.toString()} / ${c.maxSupply.toString()} minted`,
+      subtitle: `${c.totalSupply.toString()} / ${c.maxSupply.toString()} minted`,
       collection: c,
     });
   }
