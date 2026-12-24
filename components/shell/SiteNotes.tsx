@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { APP_ENV, networkConfig } from "../../config/chains";
 import { MAINNET_SITE_URL, X_URL } from "../../config/links";
-import { XIcon } from "./icons";
+import { Chalk, P } from "../home/Doodles";
 
 // Uygunluk bildiriminin son kontrol tarihi. Resmi kaynaklar (Base stocks sayfasi ve
 // token prospektusleri) yeniden kontrol edildiginde bu tarihi guncelleyin.
@@ -73,10 +73,16 @@ export function SiteNotes() {
         )}
       </div>
 
-      {/* Sag alt kose: FAQ ve X logosu */}
-      <div className="ml-auto flex shrink-0 flex-col items-center gap-3 text-[#0c0d0f] sm:flex-row sm:gap-4">
-        <Link href="/faq" className="font-mono text-base font-bold leading-none hover:underline">
+      {/* Sag alt kose: tebesirle yazilmis FAQ ve X logosu */}
+      <div className="ml-auto flex shrink-0 flex-col items-center gap-3 sm:flex-row sm:gap-5">
+        <Link
+          href="/faq"
+          className="-rotate-3 font-hand text-3xl leading-none text-white/85 transition hover:scale-110 hover:text-white"
+        >
           FAQ
+          <Chalk box="0 0 60 10" className="-mt-0.5 h-2 w-full">
+            <P d="M3 6C14 2 24 8 34 4S50 3 57 6" />
+          </Chalk>
         </Link>
         <a
           href={X_URL}
@@ -84,9 +90,15 @@ export function SiteNotes() {
           rel="noopener noreferrer"
           aria-label="Stoock on X"
           title="Stoock on X"
-          className="transition-transform hover:scale-110"
+          className="rotate-3 transition-transform hover:scale-110"
         >
-          <XIcon className="h-6 w-6" />
+          <Chalk box="0 0 80 80" className="h-9 w-9">
+            <g strokeWidth={4.6}>
+              <P d="M8 9C14 7 20 8 27 8L72 71C66 73 59 72 53 72Z" />
+              <P d="M69 8C61 18 53 26 45 34" />
+              <P d="M35 45C27 54 18 63 10 72" />
+            </g>
+          </Chalk>
         </a>
       </div>
     </footer>
