@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { networkConfig, findStockToken } from "../../config/chains";
 import { formatAmount } from "../../lib/format";
 import { useStudioCollections } from "../../lib/studio/useStudioCollections";
+import { UsdPrice } from "../FiatHint";
 import { CollectionImage } from "../studio/CollectionImage";
 import { Paper } from "../shell/Paper";
 
@@ -63,6 +64,7 @@ export function LaunchesNote() {
                           ? `${formatAmount(c.price, token.decimals)} ${token.symbol}`
                           : "Unsupported token"}
                   </p>
+                  <UsdPrice token={token} amount={c.price ?? BigInt(0)} />
                   <p className="text-xs font-medium underline">{soldOut || ended || c.mintPaused ? "View" : "Mint"}</p>
                 </div>
               </Link>

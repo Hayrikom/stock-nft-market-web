@@ -6,7 +6,9 @@ import { useSyncExternalStore } from "react";
 import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
+import { UsdPrice } from "../../../components/FiatHint";
 import { Paper } from "../../../components/shell/Paper";
+import { CollectionAbout } from "../../../components/studio/CollectionAbout";
 import { MintPanel } from "../../../components/studio/MintPanel";
 import { PhasedMintPanel } from "../../../components/studio/PhasedMintPanel";
 import { RevealPanel } from "../../../components/studio/RevealPanel";
@@ -86,6 +88,7 @@ function CollectionView({
         <h1 className="font-mono text-2xl font-bold tracking-tight sm:text-3xl">
           {collectionName}
         </h1>
+        <CollectionAbout contract={contract} className="mt-2" />
         <p className="mt-2 text-sm text-zinc-700">
           Contract:{" "}
           {explorer ? (
@@ -127,6 +130,11 @@ function CollectionView({
                   className="break-words font-mono text-base font-bold"
                 >
                   {formatPrice(l)}
+                  <UsdPrice
+                    token={findStockToken(l.paymentToken)}
+                    amount={l.price}
+                    className="font-sans text-xs font-normal text-zinc-600"
+                  />
                 </li>
               ))}
             </ul>
@@ -198,6 +206,7 @@ function CollectionView({
                     <p className="font-mono text-sm font-bold">
                       {formatPrice(l)}
                     </p>
+                    <UsdPrice token={findStockToken(l.paymentToken)} amount={l.price} />
                     <p className="text-xs font-medium underline">
                       View and buy
                     </p>

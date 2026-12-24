@@ -132,7 +132,7 @@ export function SearchBox() {
   const showPanel = open && query.trim().length > 0;
 
   return (
-    <div ref={boxRef} className="relative w-full max-w-md">
+    <div ref={boxRef} className="relative w-full md:max-w-md">
       <input
         type="search"
         value={query}
@@ -150,7 +150,7 @@ export function SearchBox() {
         aria-controls="search-results"
         autoComplete="off"
         spellCheck={false}
-        className="bar-search w-full rounded-full bg-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/45 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/30"
+        className="bar-search w-full rounded-full bg-white/10 px-4 py-2 text-base text-white md:py-2.5 md:text-sm placeholder:text-white/45 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/30"
       />
 
       {showPanel && (

@@ -10,6 +10,7 @@ import { formatAmount } from "../../lib/format";
 import { useActiveListings } from "../../lib/useActiveListings";
 import type { Listing } from "../../lib/useActiveListings";
 import { useAvailableListings } from "../../lib/useAvailableListings";
+import { UsdPrice } from "../FiatHint";
 import { Paper } from "../shell/Paper";
 
 function formatPrice(listing: Listing): string {
@@ -55,9 +56,10 @@ function CollectionRow({ rank, group }: { rank: number; group: Group }) {
         <div className="shrink-0 text-right">
           <p className="text-[11px] text-zinc-600">Floor</p>
           {floors.map((l) => (
-            <p key={l.paymentToken} className="font-mono text-sm font-bold">
-              {formatPrice(l)}
-            </p>
+            <div key={l.paymentToken}>
+              <p className="font-mono text-sm font-bold">{formatPrice(l)}</p>
+              <UsdPrice token={findStockToken(l.paymentToken)} amount={l.price} />
+            </div>
           ))}
         </div>
       </Link>

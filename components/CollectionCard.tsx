@@ -8,6 +8,7 @@ import { findStockToken } from "../config/chains";
 import { formatAmount } from "../lib/format";
 import { gradientFor, lookFor, swayFor } from "../lib/look";
 import type { Listing } from "../lib/useActiveListings";
+import { UsdPrice } from "./FiatHint";
 import { CollectionImage } from "./studio/CollectionImage";
 
 // Pazar yerindeki koleksiyon karti: gorsel, koleksiyon adi ve taban fiyat (floor).
@@ -62,6 +63,7 @@ export function CollectionCard({
             {token ? `${formatAmount(floor.price, token.decimals)} ${token.symbol}` : "-"}
           </span>
         </div>
+        <UsdPrice token={token} amount={floor.price} className="px-0.5 text-right text-[11px] text-zinc-600" />
       </Link>
     </li>
   );

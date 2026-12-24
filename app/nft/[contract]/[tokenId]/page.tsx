@@ -10,6 +10,7 @@ import { FiatHint } from "../../../../components/FiatHint";
 import { FeeHint } from "../../../../components/FeeHint";
 import { ListingActions } from "../../../../components/ListingActions";
 import { Paper } from "../../../../components/shell/Paper";
+import { CollectionAbout } from "../../../../components/studio/CollectionAbout";
 import { TokenImage } from "../../../../components/studio/TokenImage";
 import { nftAbi } from "../../../../config/abis";
 import { findStockToken, networkConfig } from "../../../../config/chains";
@@ -160,6 +161,7 @@ function NftDetail({
           {/* ---------- Detaylar ---------- */}
           <Paper pin="blue" className="-rotate-1">
             <h2 className="font-mono text-lg font-bold">Details</h2>
+            <CollectionAbout contract={contract} className="mt-2" />
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-zinc-600">Collection</dt>
               <dd className="break-words text-right font-medium">
