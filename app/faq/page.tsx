@@ -47,11 +47,11 @@ const GROUPS: Group[] = [
           <ol className="flex list-decimal flex-col gap-1.5 pl-5">
             <li>Connect a wallet with a little ETH on Base for network fees.</li>
             <li>
-              Get stock tokens. The{" "}
+              Get stock tokens on the{" "}
               <Link href="/swap" className={link}>
                 Swap page
-              </Link>{" "}
-              lists exchanges where they trade.
+              </Link>
+              .
             </li>
             <li>Open a collection. Mint gets you a new NFT, For sale shows NFTs listed by other holders.</li>
             <li>
@@ -173,6 +173,9 @@ const GROUPS: Group[] = [
             </li>
             <li>
               <b>Mint: 0% right now.</b> The rate is fixed for each collection when it is created.
+            </li>
+            <li>
+              <b>Swap: 0% from Stoock.</b> Prices come from KyberSwap and already include the fees of the exchanges it uses.
             </li>
             <li>
               <b>Network:</b> a small amount of ETH for each transaction. It does not go to Stoock.
