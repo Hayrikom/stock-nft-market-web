@@ -79,7 +79,6 @@ export function SwapBox({ initialBuy }: { initialBuy?: string }) {
   const [text, setText] = useState("");
   const [typed, setTyped] = useState(""); // yazma durunca (500 ms) fiyat sorulur
   const [slippage, setSlippage] = useState<number>(SLIPPAGE_OPTIONS[0]);
-  const [eligible, setEligible] = useState(false);
   const [acceptedLoss, setAcceptedLoss] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -157,7 +156,7 @@ export function SwapBox({ initialBuy }: { initialBuy?: string }) {
               : loss !== null && loss > BLOCK_LOSS
                 ? "This swap would lose too much value. Try a smaller amount."
                 : null;
-  const canAct = blocker === null && fresh !== null && eligible && (!needsLossOk || acceptedLoss) && !busy;
+  const canAct = blocker === null && fresh !== null && (!needsLossOk || acceptedLoss) && !busy;
 
   function approve() {
     if (!canAct || amount === null) return;
@@ -324,11 +323,6 @@ export function SwapBox({ initialBuy }: { initialBuy?: string }) {
         </label>
       )}
 
-      <label className="mt-4 flex items-start gap-2 text-xs text-zinc-700">
-        <input type="checkbox" className="mt-0.5" checked={eligible} onChange={(e) => setEligible(e.target.checked)} />
-        <span>I am not a U.S. person, and I am allowed to hold tokenized stocks where I live.</span>
-      </label>
-
       <div className="mt-4 flex flex-col gap-2">
         {blocker && <p className="text-xs text-amber-700">{blocker}</p>}
         {!allowed && amount !== null && !done && (
@@ -343,6 +337,11 @@ export function SwapBox({ initialBuy }: { initialBuy?: string }) {
           <button type="button" className={buttonClass} disabled={!canAct || !allowed} onClick={() => void swap()}>
             {preparing ? "Checking..." : native ? "Swap" : "Step 2: Swap"}
           </button>
+        )}
+        {!done && (
+          <p className="text-[11px] leading-snug text-zinc-600">
+            By swapping, you confirm that you are not a U.S. person and may hold tokenized stocks where you live.
+          </p>
         )}
         {error && (
           <p role="alert" className="text-xs text-red-700">
