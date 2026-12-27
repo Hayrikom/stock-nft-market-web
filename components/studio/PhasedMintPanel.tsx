@@ -17,6 +17,7 @@ import { useAllowlistProof, usePhasedCollection } from "../../lib/studio/usePhas
 import { useTxFlow } from "../../lib/useTxFlow";
 import { FiatHint } from "../FiatHint";
 import { StatusLine, isBusy } from "../ListNftForm";
+import { GetTokenLink } from "../GetTokenLink";
 import { Paper } from "../shell/Paper";
 import { CollectionImage } from "./CollectionImage";
 import { PhaseFields, fromLocalInput, newDraft, toLocalInput, type PhaseDraft } from "./PhaseEditor";
@@ -344,7 +345,11 @@ function MintBox({
         )}
       </div>
 
-      {blocker && <p className="text-xs text-amber-800">{blocker}</p>}
+      {blocker && (
+        <p className="text-xs text-amber-800">
+          {blocker} {token && balanceKnown && !enoughBalance && <GetTokenLink symbol={token.symbol} />}
+        </p>
+      )}
 
       {!free && (
         <div>

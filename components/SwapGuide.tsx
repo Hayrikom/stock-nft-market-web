@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useConnection } from "wagmi";
 import { APP_ENV } from "../config/chains";
 import { MAINNET_SITE_URL } from "../config/links";
 import { lookFor, swayFor } from "../lib/look";
 import { SwapMargins, SwapNoteDoodle } from "./shell/PageDoodles";
 import { Paper } from "./shell/Paper";
+import { SwapBox } from "./SwapBox";
+import { useSwapState } from "../lib/swap/client";
 
-// Swap sayfasi: Stoock kendisi takas yapmaz. Coinbase hisse tokenlarini destekleyen
+// Swap sayfasi. Site ici takas (SwapBox) aciksa ustte o gorunur; altta Coinbase hisse tokenlarini destekleyen
 // takas platformlarini polaroid kartlar halinde listeler; kart yeni sekmede platformu acar.
 type Venue = {
   name: string;
@@ -42,8 +45,45 @@ function VenueLogo({ venue }: { venue: Venue }) {
   );
 }
 
-export function SwapGuide() {
+export function SwapGuide({ initialBuy }: { initialBuy?: string }) {
   const testnet = APP_ENV !== "mainnet";
+  const connection = useConnection();
+  const { data: state } = useSwapState(connection.address);
+  const swapOn = state === "on";
+
+  const notes = (
+    <Paper className="rotate-1">
+      <ul className="flex list-disc flex-col gap-1.5 pl-4 text-xs text-zinc-700">
+        <li>
+          {swapOn
+            ? "Swaps run through third-party exchanges. On other sites, before you confirm,"
+            : "Swaps happen on these third-party exchanges, not on Stoock. Before you confirm,"} check that the token address matches the one on{" "}
+          <a href="https://www.base.org/stocks" target="_blank" rel="noopener noreferrer" className="underline">
+            base.org/stocks
+          </a>
+          .
+        </li>
+        <li>
+          Coinbase Tokenized Stocks are not available to U.S. persons or in
+          other restricted jurisdictions. Check the issuer&apos;s prospectus
+          and your local laws first.
+        </li>
+        <li>
+          Stoock is not affiliated with these exchanges and does not receive
+          any fee from them. Nothing here is investment advice.
+        </li>
+        {testnet && (
+          <li>
+            This is the testnet site. The live marketplace is at{" "}
+            <a href={MAINNET_SITE_URL} className="underline">
+              {new URL(MAINNET_SITE_URL).host}
+            </a>
+            .
+          </li>
+        )}
+      </ul>
+    </Paper>
+  );
 
   return (
     <div className="relative mx-auto flex w-full max-w-5xl flex-col gap-8 pt-2">
@@ -54,9 +94,29 @@ export function SwapGuide() {
         <p className="text-xs text-zinc-600">
           {testnet
             ? "These exchanges trade real tokenized stocks on Base mainnet."
-            : "Get tokenized stocks on these exchanges, then mint and trade on Stoock."}
+            : swapOn
+              ? "Get tokenized stocks here, then mint and trade on Stoock."
+              : "Get tokenized stocks on these exchanges, then mint and trade on Stoock."}
         </p>
       </Paper>
+
+      {swapOn && (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[28rem_minmax(0,1fr)] lg:items-start">
+          <SwapBox initialBuy={initialBuy} />
+          {notes}
+        </div>
+      )}
+      {state === "region" && (
+        <Paper className="max-w-md">
+          <p className="text-sm text-zinc-700">Swapping on Stoock is not available in your region.</p>
+        </Paper>
+      )}
+      {swapOn && (
+        <Paper pin="blue" className="max-w-md -rotate-1">
+          <h2 className="font-mono text-lg font-bold">Other exchanges</h2>
+          <p className="text-xs text-zinc-600">These also trade tokenized stocks on Base.</p>
+        </Paper>
+      )}
 
       <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
         {VENUES.map((v, index) => {
@@ -79,36 +139,7 @@ export function SwapGuide() {
         })}
       </ul>
 
-      <Paper className="rotate-1">
-        <ul className="flex list-disc flex-col gap-1.5 pl-4 text-xs text-zinc-700">
-          <li>
-            Swaps happen on these third-party exchanges, not on Stoock. Before
-            you confirm, check that the token address matches the one on{" "}
-            <a href="https://www.base.org/stocks" target="_blank" rel="noopener noreferrer" className="underline">
-              base.org/stocks
-            </a>
-            .
-          </li>
-          <li>
-            Coinbase Tokenized Stocks are not available to U.S. persons or in
-            other restricted jurisdictions. Check the issuer&apos;s prospectus
-            and your local laws first.
-          </li>
-          <li>
-            Stoock is not affiliated with these exchanges and does not receive
-            any fee from them. Nothing here is investment advice.
-          </li>
-          {testnet && (
-            <li>
-              This is the testnet site. The live marketplace is at{" "}
-              <a href={MAINNET_SITE_URL} className="underline">
-                {new URL(MAINNET_SITE_URL).host}
-              </a>
-              .
-            </li>
-          )}
-        </ul>
-      </Paper>
+      {!swapOn && notes}
     </div>
   );
 }

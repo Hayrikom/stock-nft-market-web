@@ -15,6 +15,7 @@ import { contractErrorsAbi, explainContractError } from "../lib/contractErrors";
 import type { Listing } from "../lib/useActiveListings";
 import { useListingStatus } from "../lib/useListingStatus";
 import { useTxFlow } from "../lib/useTxFlow";
+import { GetTokenLink } from "./GetTokenLink";
 import { StatusLine, isBusy } from "./ListNftForm";
 
 // Simulasyonda geri donen hata verisini cozebilmek icin hata tanimlarini ABI'ye ekleriz.
@@ -211,7 +212,9 @@ export function ListingActions({
       {!isSeller && available && (
         <div className="flex flex-col gap-4">
           {buyBlocker && (
-            <p className="text-xs text-amber-700">{buyBlocker}</p>
+            <p className="text-xs text-amber-700">
+              {buyBlocker} {token && balanceKnown && !enoughBalance && <GetTokenLink symbol={token.symbol} />}
+            </p>
           )}
 
           <div>

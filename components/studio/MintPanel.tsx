@@ -13,6 +13,7 @@ import { useTxFlow } from "../../lib/useTxFlow";
 import { FiatHint } from "../FiatHint";
 import { CollectionImage } from "./CollectionImage";
 import { StatusLine, isBusy } from "../ListNftForm";
+import { GetTokenLink } from "../GetTokenLink";
 import { Paper } from "../shell/Paper";
 
 const buttonClass =
@@ -305,7 +306,11 @@ export function MintPanel({ contract }: { contract: Address }) {
             </div>
           </div>
 
-          {blocker && <p className="text-xs text-amber-800">{blocker}</p>}
+          {blocker && (
+        <p className="text-xs text-amber-800">
+          {blocker} {token && balanceKnown && !enoughBalance && <GetTokenLink symbol={token.symbol} />}
+        </p>
+      )}
 
           <div>
             <p className="text-xs font-medium">Step 1: Allow {token?.symbol ?? "token"} spending</p>

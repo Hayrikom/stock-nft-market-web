@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { useSendTransaction, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { concat } from "viem";
+import type { Address, Hex } from "viem";
 import { BUILDER_SUFFIX } from "../config/builderCode";
 import { networkConfig } from "../config/chains";
 
@@ -29,42 +31,28 @@ function isReceiptTimeout(error: Error): boolean {
   return /WaitForTransactionReceiptTimeout/i.test(error.name) || /timed out/i.test(errorText(error));
 }
 
-// Bir blockchain yazma isleminin tum yasam dongusunu tek yerde yonetir.
-export function useTxFlow() {
-  const base = useWriteContract();
+type TxMutation = { isPending: boolean; error: Error | null; data: `0x${string}` | undefined };
+type TxReceipt = { isSuccess: boolean; error: Error | null; data?: { status: "success" | "reverted" } };
 
-  // Sitedeki her yazma isleminin sonuna Base Builder Code eklenir (ERC-8021). Tek yerde yapildigi icin
-  // approve, list, buy, cancel, mint ve onay islemlerinin hepsini kapsar.
-  const write = useMemo(
-    () => ({
-      ...base,
-      mutate: ((variables: Parameters<typeof base.mutate>[0], options?: Parameters<typeof base.mutate>[1]) =>
-        base.mutate({ dataSuffix: BUILDER_SUFFIX, ...variables }, options)) as typeof base.mutate,
-      mutateAsync: ((variables: Parameters<typeof base.mutateAsync>[0], options?: Parameters<typeof base.mutateAsync>[1]) =>
-        base.mutateAsync({ dataSuffix: BUILDER_SUFFIX, ...variables }, options)) as typeof base.mutateAsync,
-    }),
-    [base]
-  );
-  // Islem 3 dakika icinde zincirde gorunmezse beklemeyi birak (ornegin cuzdan islemi hic gondermediyse).
-  const receipt = useWaitForTransactionReceipt({ hash: write.data, timeout: RECEIPT_TIMEOUT_MS });
-
+// Islemin o anki durumunu ekranda gosterilecek hale cevirir.
+function describeTx(tx: TxMutation, receipt: TxReceipt): { status: TxStatus; message: string; explorerUrl?: string } {
   let status: TxStatus = "idle";
   let message = "";
 
-  if (write.isPending) {
+  if (tx.isPending) {
     status = "waiting-wallet";
     message = "Waiting for wallet confirmation...";
-  } else if (write.error) {
-    if (isRejection(write.error)) {
+  } else if (tx.error) {
+    if (isRejection(tx.error)) {
       status = "rejected";
       message = "Rejected in wallet. Nothing was sent.";
     } else {
       status = "failed";
-      message = errorText(write.error);
+      message = errorText(tx.error);
     }
-  } else if (write.data) {
+  } else if (tx.data) {
     if (receipt.isSuccess) {
-      if (receipt.data.status === "success") {
+      if (receipt.data?.status === "success") {
         status = "confirmed";
         message = "Confirmed.";
       } else {
@@ -84,7 +72,38 @@ export function useTxFlow() {
 
   const explorer = networkConfig.chain.blockExplorers?.default.url;
   const explorerUrl =
-    write.data && explorer ? `${explorer}/tx/${write.data}` : undefined;
+    tx.data && explorer ? `${explorer}/tx/${tx.data}` : undefined;
 
-  return { write, status, message, explorerUrl };
+  return { status, message, explorerUrl };
+}
+
+// Bir blockchain yazma isleminin tum yasam dongusunu tek yerde yonetir.
+export function useTxFlow() {
+  const base = useWriteContract();
+
+  // Sitedeki her yazma isleminin sonuna Base Builder Code eklenir (ERC-8021). Tek yerde yapildigi icin
+  // approve, list, buy, cancel, mint ve onay islemlerinin hepsini kapsar.
+  const write = useMemo(
+    () => ({
+      ...base,
+      mutate: ((variables: Parameters<typeof base.mutate>[0], options?: Parameters<typeof base.mutate>[1]) =>
+        base.mutate({ dataSuffix: BUILDER_SUFFIX, ...variables }, options)) as typeof base.mutate,
+      mutateAsync: ((variables: Parameters<typeof base.mutateAsync>[0], options?: Parameters<typeof base.mutateAsync>[1]) =>
+        base.mutateAsync({ dataSuffix: BUILDER_SUFFIX, ...variables }, options)) as typeof base.mutateAsync,
+    }),
+    [base]
+  );
+  // Islem 3 dakika icinde zincirde gorunmezse beklemeyi birak (ornegin cuzdan islemi hic gondermediyse).
+  const receipt = useWaitForTransactionReceipt({ hash: write.data, timeout: RECEIPT_TIMEOUT_MS });
+
+  return { write, ...describeTx(write, receipt) };
+}
+
+// Hazir islem verisi (or. takas) gondermek icin: ayni durumlar, ayni Builder Code eki.
+export function useSendFlow() {
+  const tx = useSendTransaction();
+  const receipt = useWaitForTransactionReceipt({ hash: tx.data, timeout: RECEIPT_TIMEOUT_MS });
+  const send = (variables: { to: Address; data: Hex; value: bigint; chainId: 8453 | 84532 }) =>
+    tx.mutate({ ...variables, data: concat([variables.data, BUILDER_SUFFIX]) });
+  return { send, reset: tx.reset, ...describeTx(tx, receipt) };
 }
